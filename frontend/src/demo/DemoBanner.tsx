@@ -11,7 +11,7 @@ export function DemoBanner() {
     >
       <span>
         <strong>Demo.</strong> Made-up event, simulated devices, nothing is saved. Reload to reset.{' '}
-        <a className="underline" href="https://github.com/aroboticsteam/tmtools" target="_blank" rel="noreferrer">
+        <a className="underline" href="https://github.com/vmd1-robotics/tmtools" target="_blank" rel="noreferrer">
           Source
         </a>
       </span>
