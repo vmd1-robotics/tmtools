@@ -1,6 +1,6 @@
 # TMTools
 
-[![Tests](https://github.com/aroboticsteam/tmtools/actions/workflows/tests.yml/badge.svg)](https://github.com/aroboticsteam/tmtools/actions/workflows/tests.yml)
+[![Tests](https://github.com/vmd1-robotics/tmtools/actions/workflows/tests.yml/badge.svg)](https://github.com/vmd1-robotics/tmtools/actions/workflows/tests.yml)
 [![License: PolyForm Noncommercial + open forks](https://img.shields.io/badge/license-PolyForm%20NC%20%2B%20open%20forks-blue)](LICENSE)
 
 TMTools runs the production side of a VEX robotics competition. It connects to
@@ -50,8 +50,8 @@ The images are published to GitHub Container Registry for amd64 and arm64:
 
 | Image | Contents |
 |---|---|
-| `ghcr.io/aroboticsteam/tmtools:backend` | The API with the built SPA bundled in, on port 8000. This is all most setups need. |
-| `ghcr.io/aroboticsteam/tmtools:frontend` | Just the SPA behind nginx, on port 8080, for setups that serve it separately |
+| `ghcr.io/vmd1-robotics/tmtools:backend` | The API with the built SPA bundled in, on port 8000. This is all most setups need. |
+| `ghcr.io/vmd1-robotics/tmtools:frontend` | Just the SPA behind nginx, on port 8080, for setups that serve it separately |
 
 ### Single machine
 
@@ -104,7 +104,7 @@ services:
       - until mc mb --ignore-existing local/tmtools; do sleep 2; done
 
   migrate:
-    image: ghcr.io/aroboticsteam/tmtools:backend
+    image: ghcr.io/vmd1-robotics/tmtools:backend
     command: ["alembic", "upgrade", "head"]
     environment: &app-env
       POSTGRES_DSN: postgresql+asyncpg://tmtools:tmtools@postgres:5432/tmtools
@@ -124,7 +124,7 @@ services:
         condition: service_healthy
 
   app:
-    image: ghcr.io/aroboticsteam/tmtools:backend
+    image: ghcr.io/vmd1-robotics/tmtools:backend
     environment: *app-env
     ports:
       - "8000:8000"
@@ -195,7 +195,7 @@ drives the integrations, set `LEADER_ELIGIBLE=false`:
 
 ```yaml
   app-worker:
-    image: ghcr.io/aroboticsteam/tmtools:backend
+    image: ghcr.io/vmd1-robotics/tmtools:backend
     environment:
       <<: *app-env
       LEADER_ELIGIBLE: "false"
@@ -230,7 +230,7 @@ The check takes a couple of seconds. `TMTOOLS_INTEGRITY=warn` logs a failure and
 backend image is owned by root and not writable by the app user.
 
 This catches changed files in an otherwise unchanged image. It cannot protect against an attacker who replaces
-the whole image, so pin the image by digest (`image: ghcr.io/aroboticsteam/tmtools:backend@sha256:...`) and
+the whole image, so pin the image by digest (`image: ghcr.io/vmd1-robotics/tmtools:backend@sha256:...`) and
 verify its cosign signature before running it.
 
 ## Building from source

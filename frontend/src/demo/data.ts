@@ -178,7 +178,7 @@ export const SITE_CONFIG = {
     date: new Date(Date.now() + 60 * 24 * 3600 * 1000).toISOString().slice(0, 10),
     location: 'Anytown Sports Hall',
     description: 'The next event on the calendar. This is demo data.',
-    url: 'https://github.com/aroboticsteam/tmtools',
+    url: 'https://github.com/vmd1-robotics/tmtools',
   },
   sponsors: [{ name: 'Acme Robotics' }, { name: 'Globex Components' }, { name: 'Initech Education' }],
   map: { rooms: [
