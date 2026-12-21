@@ -1,7 +1,7 @@
 # TMTools frontend
 
 React 18 + Vite 5 + TypeScript (strict) admin SPA for TMTools, per
-[`source-of-truth.md`](../source-of-truth.md) §15/§17/§21.
+`source-of-truth.md` (project wiki) §15/§17/§21.
 Talks to the FastAPI backend in [`../backend/`](../backend/).
 
 ## Stack

@@ -32,7 +32,7 @@ Nothing is saved, and a reload resets it.
 The backend is FastAPI on Postgres and Redis, with S3-compatible object
 storage for recordings. Several replicas can run side by side; one wins a
 Redis leader lock and drives the integrations. For the architecture, schema,
-API and RBAC model, see [`source-of-truth.md`](source-of-truth.md).
+API and RBAC model, see `source-of-truth.md` (project wiki).
 
 ## Repository layout
 
@@ -330,7 +330,7 @@ requires 80% backend coverage. [`docs/TESTING.md`](docs/TESTING.md) has more.
 ## Contributing
 
 Open a pull request rather than committing to `main`. Update
-[`source-of-truth.md`](source-of-truth.md) in the same change when you alter
+the design documentation in the same change when you alter
 routes, permissions, models, settings, integrations or deployment.
 
 ## License
