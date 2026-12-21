@@ -1,7 +1,7 @@
 # TMTools backend
 
 FastAPI application implementing the design in
-[`../source-of-truth.md`](../source-of-truth.md). Single ASGI app, run with
+`../source-of-truth.md` (project wiki). Single ASGI app, run with
 exactly one Uvicorn worker per pod (source-of-truth §2) — leader election
 (`modules/leader.py`) assumes one process per pod, not one lock per worker.
 
