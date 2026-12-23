@@ -798,3 +798,46 @@ async def test_previous_rankings_get_a_finals_rank_from_finalist_rankings(scrape
                 setting = await session.get(SystemSetting, "robot_events_api")
                 setting.value = original_value
                 await session.commit()
+
+
+async def test_vex_events_matches_skips_practice_and_unplayed():
+    from fakeredis import aioredis as fake_aioredis
+
+    class Resp:
+        status_code = 200
+
+        def __init__(self, data):
+            self.data = data
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"data": self.data, "meta": {"last_page": 1}}
+
+    def match(round_, mine, theirs, scored=True):
+        return {"round": round_, "scored": scored, "alliances": [
+            {"score": mine, "teams": [{"team": {"name": "111A"}}]},
+            {"score": theirs, "teams": [{"team": {"name": "222B"}}]},
+        ]}
+
+    scraper = Scraper(redis=fake_aioredis.FakeRedis(decode_responses=True), session_factory=object())
+
+    async def _token():
+        return "t"
+
+    async def _program():
+        return "V5RC"
+
+    async def _get(path, **_):
+        if path == "/teams":
+            return Resp([{"id": 7, "number": "111A", "program": {"id": 1, "code": "V5RC"}}])
+        if path == "/seasons":
+            return Resp([{"id": 190}])
+        return Resp([match(1, 9, 1), match(2, 20, 10), match(2, 0, 0, False), match(5, 5, 8, False)])
+
+    scraper._get_robot_events_token, scraper._get_competition_program, scraper._re_get = _token, _program, _get
+    assert await scraper.vex_events_matches("111A") == [
+        {"elim": False, "score": 20, "against": 10},
+        {"elim": True, "score": 5, "against": 8},
+    ]

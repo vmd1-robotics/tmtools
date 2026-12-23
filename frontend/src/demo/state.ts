@@ -4,6 +4,7 @@ import type {
   IntegrationInstance, OverlayInstance, PrompterCue, ReplayState, Room, RolePermission, Script, SystemSetting,
   TeamProfile, TimerInstance, ZerosPreset,
 } from '../types/api';
+import type { StaffEmceeMessage } from '../api/emceeMessages';
 import type { MatchRecordingItem } from '../api/site';
 import { AGENDA, EVENT_NAME, FIELD_COUNT, MATCH_DURATION_S, SITE_CONFIG, TEAMS, buildMatches, rankings, type DemoMatch } from './data';
 
@@ -185,7 +186,13 @@ function auditRows(): AuditLogEntry[] {
   return rows.map(([action, resource_type, resource_id], i) => ({ id: uid(), user_id: 'Demo admin', action, resource_type, resource_id, changes: null, ip_address: '203.0.113.7', created_at: ago(30 + i * 40) }));
 }
 
+const emceeMessages: StaffEmceeMessage[] = timers.flatMap((t) => [
+  { id: uid(), timer_entity_id: t.entity_id, text: 'Please thank the volunteers before the next match.', urgent: false, created_by: 'Demo admin', created_at: ago(14), acknowledged_at: null },
+  { id: uid(), timer_entity_id: t.entity_id, text: 'Lunch starts at 12:30. Matches pick up again at 13:15.', urgent: false, created_by: 'Demo admin', created_at: ago(55), acknowledged_at: ago(50) },
+]);
+
 export const db = {
+  emceeMessages,
   eventName: EVENT_NAME,
   matches,
   played: PLAYED_AT_START,

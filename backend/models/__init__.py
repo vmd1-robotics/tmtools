@@ -19,7 +19,7 @@ from backend.models.agenda import AgendaItem  # noqa: F401
 from backend.models.match_recording import MatchRecording  # noqa: F401
 from backend.models.team import TeamProfile  # noqa: F401
 from backend.models.team_clip import TeamClip  # noqa: F401
-from backend.models.timer import PrompterCue, TimerInstance  # noqa: F401
+from backend.models.timer import EmceeMessage, PrompterCue, TimerInstance  # noqa: F401
 
 __all__ = [
     "Base",
@@ -47,5 +47,6 @@ __all__ = [
     "TeamProfile",
     "TeamClip",
     "PrompterCue",
+    "EmceeMessage",
     "TimerInstance",
 ]

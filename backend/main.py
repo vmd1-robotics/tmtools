@@ -54,6 +54,7 @@ from backend.routers.capture import router as capture_router
 from backend.routers.agenda import router as agenda_router
 from backend.routers.automations import router as automations_router
 from backend.routers.debug import router as debug_router
+from backend.routers.emcee import router as emcee_router
 from backend.routers.fields import router as fields_router
 from backend.routers.integrations import router as integrations_router
 from backend.routers.notifications import router as notifications_router
@@ -375,6 +376,7 @@ def create_app() -> FastAPI:
     app.include_router(fields_router)
     app.include_router(public_prompter_router)
     app.include_router(timers_router)
+    app.include_router(emcee_router)
     app.include_router(automations_router)
     app.include_router(scripts_router)
 

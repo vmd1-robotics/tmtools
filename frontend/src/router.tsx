@@ -40,7 +40,7 @@ const publicRoutes: RouteObject[] = [
   publicRoute('/notify', async () => ({ Component: (await import('./public/NotifyPage')).NotifyPage })),
   publicRoute('/room/:slug', async () => ({ Component: (await import('./public/RoomPage')).RoomPage })),
   publicRoute('/prompter', async () => ({ Component: (await import('./public/PrompterIndexPage')).PrompterIndexPage })),
-  publicRoute('/prompter/:entityId', async () => ({ Component: (await import('./public/PrompterPage')).PrompterPage })),
+  publicRoute('/prompter/:entityId', async () => ({ Component: (await import('./public/emcee/EmceePage')).EmceePage })),
   publicRoute('/overlay/:entityId', async () => ({ Component: (await import('./public/OverlayPage')).OverlayPage })),
   publicRoute('/replay/:entityId', async () => ({ Component: (await import('./public/ReplayPage')).ReplayPage })),
 ];

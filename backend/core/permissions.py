@@ -63,9 +63,9 @@ PERMISSIONS: list[PermissionInfo] = [
         "notifications:manage": "Manage notification settings",
     }),
     *_p("Prompter", {
-        "prompter:view": "View the prompter",
-        "prompter:control": "Start and control the prompter",
-        "prompter:edit": "Edit prompter scripts",
+        "prompter:view": "View the emcee page and messages",
+        "prompter:control": "Start the countdown and run replays from the emcee page",
+        "prompter:edit": "Edit emcee scripts and send messages to emcees",
     }),
     *_p("Media", {
         "video:upload": "Upload team videos",

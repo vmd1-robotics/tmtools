@@ -53,6 +53,24 @@ class TimerInstance(Base):
     __table_args__ = (Index("ix_timer_instances_tags", "tags", postgresql_using="gin"),)
 
 
+class EmceeMessage(Base):
+    """A short message from staff to one emcee page (one timer instance)."""
+
+    __tablename__ = "emcee_messages"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid()
+    )
+    timer_entity_id: Mapped[str] = mapped_column(String(100), nullable=False)
+    text: Mapped[str] = mapped_column(String(500), nullable=False)
+    urgent: Mapped[bool] = mapped_column(Boolean, server_default="false", nullable=False)
+    created_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+    acknowledged_at: Mapped[datetime | None] = mapped_column(nullable=True)
+
+    __table_args__ = (Index("ix_emcee_messages_timer", "timer_entity_id", "created_at"),)
+
+
 class PrompterCue(Base):
     __tablename__ = "prompter_cues"
 

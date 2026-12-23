@@ -201,6 +201,13 @@ class ConnectionManager:
             await self._dispatch_timer_state(entity_id, event_type, data)
         elif event_type == "fieldMatchAssigned":
             await self._dispatch_upcoming_match(data)
+        elif event_type == "emcee_cues" and entity_id:
+            await self.broadcast(entity_id, {"entity_id": entity_id, "type": "cues", "timestamp": time.time(),
+                                             "payload": await _cues_snapshot(entity_id)})
+        elif event_type == "emcee_message" and entity_id:
+            await self.broadcast(entity_id, {"entity_id": entity_id, "type": "emcee_message",
+                                             "timestamp": data.get("timestamp", time.time()),
+                                             "payload": data.get("payload") or {}})
         elif event_type == "room_notice":
             await self._dispatch_room_notice(data)
         elif event_type == "overlay_show_team" and entity_id:
