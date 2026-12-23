@@ -85,6 +85,20 @@
 .emcee-page .agenda time { font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
 .emcee-page .agenda li span { font-size: 12px; color: var(--dim); }
 
+.emcee-page [hidden] { display: none !important; }
+.emcee-page .card-slot { display: contents; }
+.emcee-page .hidden-card { flex: 0 0 auto; flex-direction: row; align-items: center; justify-content: space-between; padding: 6px 14px; }
+.emcee-page .hide-card { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--dim); cursor: pointer; }
+.emcee-page .hide-card:hover { background: #2a2a2e; color: var(--text); }
+.emcee-page .panel-head h2 { margin-right: auto; }
+.emcee-page .controls-panel { flex: 0 0 auto; }
+.emcee-page .control-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.emcee-page .btn.danger { border-color: var(--danger); color: #fca5a5; }
+.emcee-page .btn.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
+.emcee-page .audience { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.emcee-page .audience > span { flex: 1 1 auto; }
+.emcee-page .audience select { background: #000; color: var(--text); border: 1px solid #3f3f46; border-radius: 8px; padding: 6px 8px; font: inherit; }
+
 /* Portrait tablets and narrow windows: one column, the page scrolls. */
 @media (max-width: 899px), (orientation: portrait) {
   .emcee-page main { display: block; overflow-y: auto; }

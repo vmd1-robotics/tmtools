@@ -5,6 +5,7 @@ import { useIntegrations, useCallIntegrationService } from '../api/integrations'
 import { useCaptureStatus } from '../api/capture';
 import { useFieldRows, useFieldSeed } from '../lib/fields';
 import { recordingLabel } from '../lib/analysis';
+import { AUDIENCE_DISPLAY_MODES } from '../lib/audienceDisplays';
 import { useWsStore } from '../stores/ws';
 import { usePermission } from '../hooks/usePermission';
 import { useUiStore } from '../stores/ui';
@@ -15,27 +16,6 @@ import { Input, Select } from '../components/ui/Input';
 import { EmptyState } from '../components/ui/EmptyState';
 import { timeAgo } from '../lib/alerts';
 import type { IntegrationInstance } from '../types/api';
-
-/** VEX TM's known audience-display modes. `backend/modules/integrations/
- * vex_tm/services.yaml`'s `set_audience_display` service declares `display`
- * as a required string with no enum/allowed-values list, so this is the
- * standard VEX TM display-mode set used as a reasonable default (finding
- * 3.5 in AUDIT_FINDINGS.md). */
-const AUDIENCE_DISPLAY_MODES = [
-  'BLANK',
-  'LOGO',
-  'SCHEDULE',
-  'RANKINGS',
-  'RANKINGS_SKILLS',
-  'MATCH_PREVIEW',
-  'IN_MATCH',
-  'MATCH_RESULTS',
-  'SEASON',
-  'SKILLS',
-  'SKILLS_RANKINGS',
-  'ALLIANCE_SELECTION',
-  'ELIMINATION_BRACKET',
-] as const;
 
 /** Plan §12/§5.16 Match Control, merged with the former Field Monitor page:
  * per `vex_tm.*` instance, manual override buttons

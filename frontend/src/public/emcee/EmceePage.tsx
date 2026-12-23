@@ -7,6 +7,9 @@ import { usePublicSocket } from '../usePublicSocket';
 import { useAcknowledge, useMatches, useMessages, type Emcee } from './api';
 import { AgendaSidebar, MessagesPanel, ReplayPanel, TimerPanel, type Cue, type TimerPayload } from './panels';
 import { StatsPanel } from './stats/StatsPanel';
+import { ControlsPanel } from './ControlsPanel';
+import { Hideable } from './Hideable';
+import { followed } from './stats/model';
 import './emcee.css';
 
 /**
@@ -103,8 +106,8 @@ function Emcee({ emcee, name }: { emcee: Emcee; name: string }) {
   const { status, send } = usePublicSocket(`/ws/prompter/${encodeURIComponent(emcee.entityId)}${qs}`, onMessage);
 
   const phase = timer?.phase || 'idle';
-  const shown = matches?.current ?? matches?.next ?? null;
-  const title = shown ? `${matches?.current ? '' : 'Next: '}${shown.label}` : 'No match queued';
+  const shown = followed(matches);
+  const title = shown ? `${shown.key === matches?.next?.key ? 'Next: ' : ''}${shown.label}` : 'No match queued';
 
   return (
     <div className="emcee-page">
@@ -112,23 +115,37 @@ function Emcee({ emcee, name }: { emcee: Emcee; name: string }) {
       <AgendaSidebar emcee={emcee} />
       <main aria-label={name || 'Emcee'}>
         <div className="column left">
-          <TimerPanel
-            timer={timer}
-            matchTitle={[name, title].filter(Boolean).join(' · ')}
-            highPotential={!!shown && flagged === String(shown.number)}
-            startDisabled={starting || phase === 'countdown' || phase === 'match_running'}
-            startError={startError}
-            onStart={() => {
-              if (!send({ type: 'start_countdown', entity_id: emcee.entityId })) return;
-              setStarting(true);
-              setStartError('');
-            }}
-          />
-          <MessagesPanel messages={messages} onAcknowledge={(id) => acknowledge.mutate(id)} active={active} next={nextCue} />
-          <ReplayPanel emcee={emcee} />
+          <Hideable id="timer" title="Timer">
+            {(hideButton) => (
+              <TimerPanel
+                hideButton={hideButton}
+                timer={timer}
+                matchTitle={[name, title].filter(Boolean).join(' · ')}
+                highPotential={!!shown && flagged === String(shown.number)}
+                startDisabled={starting || phase === 'countdown' || phase === 'match_running'}
+                startError={startError}
+                onStart={() => {
+                  if (!send({ type: 'start_countdown', entity_id: emcee.entityId })) return;
+                  setStarting(true);
+                  setStartError('');
+                }}
+              />
+            )}
+          </Hideable>
+          <Hideable id="messages" title="Messages">
+            {(hideButton) => <MessagesPanel hideButton={hideButton} messages={messages} onAcknowledge={(id) => acknowledge.mutate(id)} active={active} next={nextCue} />}
+          </Hideable>
+          <Hideable id="replay" title="Instant replay">
+            {(hideButton) => <ReplayPanel hideButton={hideButton} emcee={emcee} />}
+          </Hideable>
         </div>
         <div className="column right">
-          <StatsPanel emcee={emcee} matches={matches} messages={messages} onAcknowledge={(id) => acknowledge.mutate(id)} />
+          <Hideable id="controls" title="Match controls">
+            {(hideButton) => <ControlsPanel hideButton={hideButton} emcee={emcee} />}
+          </Hideable>
+          <Hideable id="stats" title="Team stats">
+            {(hideButton) => <StatsPanel hideButton={hideButton} emcee={emcee} matches={matches} messages={messages} onAcknowledge={(id) => acknowledge.mutate(id)} />}
+          </Hideable>
         </div>
       </main>
     </div>

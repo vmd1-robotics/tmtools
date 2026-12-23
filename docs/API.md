@@ -196,6 +196,7 @@ token; the replay actions also need a signed-in principal with `prompter:control
 | GET | `.../matches` | Current and next match on the timer's field set, and the schedule. |
 | GET | `.../teams`, `.../teams/{number}` | Teams at the event; one team's event and season statistics (`?refresh=true` re-reads VEX Events). |
 | GET | `.../agenda` | Agenda items. |
+| GET | `.../controls` | TM instance of the field set, its audience display and whether the caller may control it. The commands go to `/api/v1/integrations/{id}/service/{service}` (`tm:control`). |
 | GET / POST | `.../messages`, `.../messages/{id}/ack` | Messages to this emcee; acknowledge one. |
 | GET | `.../replay` | Recordings, moments, player state and what the caller may do. |
 | POST | `.../replay/play`, `.../replay/control`, `.../replay/mark` | Send a replay to program, control it, cut a moment. |

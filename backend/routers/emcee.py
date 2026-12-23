@@ -139,6 +139,25 @@ async def emcee_agenda(timer: Timer, session: Db) -> list[AgendaItem]:
     return list((await session.execute(stmt)).scalars())
 
 
+# ── Match controls ────────────────────────────────────────────────────
+
+
+@router.get("/public/emcee/{entity_id}/controls")
+async def emcee_controls(timer: Timer, session: Db, redis: Redis, principal: MaybePrincipal) -> dict[str, Any]:
+    """Which TM instance the card drives, and whether this viewer may. The
+    commands themselves go to `/api/v1/integrations/{id}/service/{service}`,
+    which needs `tm:control`; the page token alone never runs a match."""
+    tm_ids, _ = await field.field_set_tm(session, timer.field_set_id)
+    tm_id = tm_ids[0] if tm_ids else None
+    audience = (await field_state.snapshot(redis))["audience"].get(tm_id) if tm_id else None
+    return {
+        "tm_entity_id": tm_id,
+        "audience": audience["display"] if audience else None,
+        "signed_in": principal is not None,
+        "can_control": principal is not None and principal.has_permission("tm:control"),
+    }
+
+
 # ── Messages ──────────────────────────────────────────────────────────
 
 

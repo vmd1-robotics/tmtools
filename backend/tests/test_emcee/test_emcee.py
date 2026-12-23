@@ -339,3 +339,20 @@ async def test_cue_changes_and_messages_reach_the_open_page(monkeypatch):
     assert [m["type"] for m in got] == ["emcee_message", "cues"]
     assert got[1]["payload"] == {"active": None, "next": None}
     await engine.dispose()
+
+
+async def test_match_controls_name_the_field_sets_tm_and_need_tm_control(env):
+    c, q, url = env["client"], env["q"], f"{env['base']}/controls"
+    assert (await c.get(url)).status_code == 403  # token needed
+    out = (await c.get(url, params=q)).json()
+    assert out == {"tm_entity_id": env["tm_a"], "audience": None, "signed_in": False, "can_control": False}
+
+    await field_state.record(env["redis"], {
+        "type": "audienceDisplayChanged", "entity_id": env["tm_a"], "timestamp": 1,
+        "payload": {"display": "IN_MATCH"},
+    })
+    env["login"]("prompter:control")
+    out = (await c.get(url, params=q)).json()
+    assert out["audience"] == "IN_MATCH" and out["signed_in"] and not out["can_control"]
+    env["login"]("tm:control")
+    assert (await c.get(url, params=q)).json()["can_control"]

@@ -14,6 +14,7 @@ import './stats.css';
 type Query = ReturnType<typeof useTeamStats>[number];
 type Dialog = { kind: 'team'; number: string } | { kind: 'compare' } | { kind: 'messages' } | null;
 
+const BROWSE_MS = 30_000;
 const roundName = (m: EmceeMatch): string => (m.round === 'QUAL' ? 'Qualification' : m.round === 'PRACTICE' ? 'Practice' : 'Elimination');
 const short = (m: EmceeMatch): string => (m.round === 'QUAL' ? `Q${m.number}` : m.label);
 const problemText = (t: TeamStats): string | null =>
@@ -263,13 +264,22 @@ function MatchPicker({ schedule, selected, onPick }: { schedule: EmceeMatch[]; s
   );
 }
 
-export function StatsPanel({ emcee, matches, messages, onAcknowledge }: {
-  emcee: Emcee; matches: EmceeMatches | undefined; messages: EmceeMessage[]; onAcknowledge: (id: string) => void;
+export function StatsPanel({ emcee, matches, messages, onAcknowledge, hideButton }: {
+  emcee: Emcee; matches: EmceeMatches | undefined; messages: EmceeMessage[]; onAcknowledge: (id: string) => void; hideButton: ReactNode;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [search, setSearch] = useState<string | null>(null);
   const schedule = matches?.schedule ?? [];
+  // Looking at another match is temporary: the page goes back to the latest one when the field
+  // set moves on, or after a short while.
+  const followedKey = followed(matches)?.key;
+  useEffect(() => setPicked(null), [followedKey]);
+  useEffect(() => {
+    if (picked === null) return;
+    const t = setTimeout(() => setPicked(null), BROWSE_MS);
+    return () => clearTimeout(t);
+  }, [picked]);
   const selected = schedule.find((m) => m.key === picked) ?? followed(matches);
   const index = selected ? schedule.findIndex((m) => m.key === selected.key) : -1;
   const teams = selected ? [...selected.red, ...selected.blue] : [];
@@ -315,6 +325,7 @@ export function StatsPanel({ emcee, matches, messages, onAcknowledge }: {
             <button type="submit" className="es-btn">Show</button>
           </form>
         )}
+        {hideButton}
       </div>
       {update.isError ? <p className="es-note" role="alert">Could not update the stats.</p> : null}
       <div className="es-body">

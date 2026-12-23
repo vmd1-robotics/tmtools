@@ -555,6 +555,10 @@ get(`${EMCEE}/replay`, (r) => {
     can_switch_video: true,
   };
 });
+get(`${EMCEE}/controls`, (r) => {
+  emceeTimer(r);
+  return { tm_entity_id: 'vex_tm.main', audience: fieldSnapshot().audience?.['vex_tm.main']?.display ?? null, signed_in: true, can_control: true };
+});
 post(`${EMCEE}/replay/play`, (r) => { emceeTimer(r); replayPlay(r.body.replay_id, r.body); return { ok: true }; });
 post(`${EMCEE}/replay/control`, (r) => { emceeTimer(r); replayControl(r.body.replay_id, r.body); return { ok: true }; });
 post(`${EMCEE}/replay/mark`, (r) => {
