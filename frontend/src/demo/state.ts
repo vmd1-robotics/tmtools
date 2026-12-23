@@ -142,7 +142,7 @@ const zerosPresets: ZerosPreset[] = [
 
 const settings: SystemSetting[] = [
   { key: 'site', value: SITE_CONFIG as unknown as Record<string, unknown>, updated_by: 'Demo admin', updated_at: ago(600) },
-  { key: 'competition', value: { program: 'VIQRC' }, updated_by: 'Demo admin', updated_at: ago(600) },
+  { key: 'competition', value: { program: 'V5RC' }, updated_by: 'Demo admin', updated_at: ago(600) },
   { key: 'notifications', value: { server_url: 'https://ntfy.example.com', topic: 'tmtools-demo', enabled: false, team_alerts_enabled: true, lead_matches_x: 3, lead_minutes_y: 15, scores_enabled: true, late_minutes: 5, agenda_announcements_enabled: true, agenda_lead_minutes: 10, timezone: 'Europe/London' }, updated_by: null, updated_at: ago(600) },
   { key: 'robot_events_api', value: { token: '' }, updated_by: null, updated_at: ago(600) },
   { key: 'predictor', value: { enabled: false }, updated_by: null, updated_at: ago(600) },

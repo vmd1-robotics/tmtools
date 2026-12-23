@@ -34,6 +34,7 @@
 .emcee-page .es-score b { min-width: 52px; padding: 2px 10px; border-radius: 8px; text-align: center; font: italic 800 26px/32px "Barlow Condensed", sans-serif; color: #fff; }
 .emcee-page .es-score .red { background: #b91c1c; }
 .emcee-page .es-score .blue { background: #1d4ed8; }
+.emcee-page .es-score .neutral, .emcee-page .es-card-head.neutral { background: #3f3f46; }
 
 /* Match view */
 .emcee-page .es-body { flex: 1; min-height: 0; overflow-y: auto; container-type: inline-size; }

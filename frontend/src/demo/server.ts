@@ -528,7 +528,8 @@ get(`${EMCEE}/matches`, (r) => {
   const schedule = db.matches.map(emceeMatch);
   const on = fieldSnapshot().matches[String(activeField())];
   const at = on ? db.matches.findIndex((m) => m.n === on.payload.matchNum) : -1;
-  return { current: schedule[at] ?? null, next: schedule.slice(at + 1).find((m) => !m.played) ?? null, schedule };
+  return { current: schedule[at] ?? null, next: schedule.slice(at + 1).find((m) => !m.played) ?? null, schedule,
+    program: (db.settings.find((s) => s.key === 'competition')?.value as { program?: string } | undefined)?.program ?? 'V5RC' };
 });
 get(`${EMCEE}/teams`, (r) => {
   emceeTimer(r);

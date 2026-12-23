@@ -146,7 +146,7 @@ function Emcee({ emcee, name }: { emcee: Emcee; name: string }) {
             {(hideButton) => <ControlsPanel hideButton={hideButton} emcee={emcee} />}
           </Hideable>
           <Hideable id="stats" title="Team stats">
-            {(hideButton) => <StatsPanel hideButton={hideButton} emcee={emcee} selected={selected} messages={messages} onAcknowledge={(id) => acknowledge.mutate(id)} />}
+            {(hideButton) => <StatsPanel hideButton={hideButton} emcee={emcee} iq={matches?.program === 'VIQRC'} selected={selected} messages={messages} onAcknowledge={(id) => acknowledge.mutate(id)} />}
           </Hideable>
         </div>
       </main>

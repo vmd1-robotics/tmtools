@@ -16,6 +16,7 @@ export interface EmceeMatch {
   time_scheduled: number | null;
 }
 export interface EmceeMatches {
+  program?: 'V5RC' | 'VIQRC';
   current: EmceeMatch | null;
   next: EmceeMatch | null;
   schedule: EmceeMatch[];

@@ -356,3 +356,16 @@ async def test_match_controls_name_the_field_sets_tm_and_need_tm_control(env):
     assert out["audience"] == "IN_MATCH" and out["signed_in"] and not out["can_control"]
     env["login"]("tm:control")
     assert (await c.get(url, params=q)).json()["can_control"]
+
+
+def test_a_single_viqrc_score_is_kept_and_read_as_one_score():
+    from backend.modules.notifications.logic import parse_division, score_text
+
+    [match] = parse_division(1, [_match(1, ["111A"], ["222B"], [85])])
+    assert match.final_score == (85, 85) and match.teamwork
+    assert score_text(match)[1] == "Score 85  |  111A, 222B"
+
+
+async def test_the_page_is_told_the_program(env):
+    out = (await env["client"].get(f"{env['base']}/matches", params=env["q"])).json()
+    assert out["program"] == "V5RC"

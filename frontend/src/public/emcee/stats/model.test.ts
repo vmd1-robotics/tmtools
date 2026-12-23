@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EmceeMatch, TeamStats } from '../api';
-import { best, followed, matchStatus, tiles } from './model';
+import { EVENT_ROWS, best, followed, forProgram, matchStatus, tiles } from './model';
 
 const match = (key: string, played = false): EmceeMatch => ({
   key, label: key, round: 'QUAL', number: 1, division: '1', red: [], blue: [], score: null, played, time_scheduled: null,
@@ -17,6 +17,12 @@ describe('emcee stats model', () => {
     expect(best([4, 4, 3])).toEqual(new Set([0, 1]));
     expect(best([4, 4])).toEqual(new Set());
     expect(best([4, null])).toEqual(new Set());
+  });
+
+  it('drops winning and autonomous figures for VIQRC', () => {
+    const team = { event: { played: 2, wins: 0, losses: 0, ties: 2, sp: null, avg_score: 80 }, season: null } as unknown as TeamStats;
+    expect(tiles(team, true).map((t) => t.label)).toEqual(['Event Avg Points']);
+    expect(forProgram(EVENT_ROWS, true).map((r) => r.label)).toEqual(['Rank', 'Event Total Points', 'Event Average Points']);
   });
 
   it('follows the latest match on the field, else the next one', () => {
