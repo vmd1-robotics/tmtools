@@ -23,7 +23,6 @@ export function TimerEditorModal({
   const [entityId, setEntityId] = useState(editing?.entity_id ?? '');
   const [displayName, setDisplayName] = useState(editing?.display_name ?? '');
   const [fieldSetId, setFieldSetId] = useState(String(editing?.field_set_id ?? ''));
-  const [fieldId, setFieldId] = useState(String(editing?.field_id ?? ''));
   const [durationS, setDurationS] = useState(String(editing?.duration_s ?? 120));
   const [tags, setTags] = useState<string[]>(editing?.tags ?? []);
 
@@ -31,20 +30,18 @@ export function TimerEditorModal({
     setEntityId(editing?.entity_id ?? '');
     setDisplayName(editing?.display_name ?? '');
     setFieldSetId(String(editing?.field_set_id ?? ''));
-    setFieldId(String(editing?.field_id ?? ''));
     setDurationS(String(editing?.duration_s ?? 120));
     setTags(editing?.tags ?? []);
   }, [editing, open]);
 
   function handleSave() {
-    if (!entityId || !displayName || fieldSetId === '' || fieldId === '') {
-      pushToast('Entity ID, display name, field set, and field are required.', 'error');
+    if (!entityId || !displayName || fieldSetId === '') {
+      pushToast('Entity ID, display name, and field set are required.', 'error');
       return;
     }
     const common = {
       display_name: displayName,
       field_set_id: Number(fieldSetId),
-      field_id: Number(fieldId),
       duration_s: Number(durationS),
       tags,
     };
@@ -68,22 +65,16 @@ export function TimerEditorModal({
             value={entityId}
             onChange={(e) => setEntityId(e.target.value)}
             disabled={Boolean(editing)}
-            placeholder="timer.fs1_field1"
+            placeholder="timer.field_set_1"
           />
         </div>
         <div>
           <Label>Display Name</Label>
           <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <div>
-            <Label>Field Set ID</Label>
-            <Input type="number" value={fieldSetId} onChange={(e) => setFieldSetId(e.target.value)} />
-          </div>
-          <div>
-            <Label>Field ID</Label>
-            <Input type="number" value={fieldId} onChange={(e) => setFieldId(e.target.value)} />
-          </div>
+        <div>
+          <Label>Field Set ID</Label>
+          <Input type="number" value={fieldSetId} onChange={(e) => setFieldSetId(e.target.value)} />
         </div>
         <div>
           <Label>Countdown duration (seconds)</Label>

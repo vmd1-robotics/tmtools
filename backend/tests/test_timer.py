@@ -60,13 +60,12 @@ async def redis_client():
     await client.aclose()
 
 
-async def _make_timer(session_factory, entity_id: str, *, field_id: int, duration_s: int, tags=None):
+async def _make_timer(session_factory, entity_id: str, *, field_set_id: int, duration_s: int, tags=None):
     async with session_factory() as session:
         row = TimerInstance(
             entity_id=entity_id,
             display_name=entity_id,
-            field_set_id=1,
-            field_id=field_id,
+            field_set_id=field_set_id,
             duration_s=duration_s,
             tags=tags or [],
         )
@@ -109,7 +108,7 @@ async def _collect_events(redis_client, channel: str, predicate, timeout: float 
 
 async def test_countdown_start_and_milestone_ticks(db_session_factory, redis_client):
     entity_id = "timer.test_countdown_ticks"
-    await _make_timer(db_session_factory, entity_id, field_id=1, duration_s=3)
+    await _make_timer(db_session_factory, entity_id, field_set_id=1, duration_s=3)
     manager = TimerManager(redis_client, session_factory=db_session_factory, tick_interval=FAST_TICK)
     try:
         await manager.reload()
@@ -135,7 +134,7 @@ async def test_countdown_start_and_milestone_ticks(db_session_factory, redis_cli
         started = events[0]
         assert started["entity_id"] == entity_id
         assert started["payload"]["duration_s"] == 3
-        assert started["payload"]["field_id"] == 1
+        assert started["payload"]["field_set_id"] == 1
 
         milestones = [e for e in events if e["type"] == "timer_milestone"]
         remainings = [m["payload"]["remaining"] for m in milestones]
@@ -156,8 +155,8 @@ async def test_multi_instance_isolation(db_session_factory, redis_client):
     interfering with each other's state."""
     entity_a = "timer.test_isolation_a"
     entity_b = "timer.test_isolation_b"
-    await _make_timer(db_session_factory, entity_a, field_id=1, duration_s=10)
-    await _make_timer(db_session_factory, entity_b, field_id=2, duration_s=2)
+    await _make_timer(db_session_factory, entity_a, field_set_id=1, duration_s=10)
+    await _make_timer(db_session_factory, entity_b, field_set_id=2, duration_s=2)
     manager = TimerManager(redis_client, session_factory=db_session_factory, tick_interval=FAST_TICK)
     try:
         await manager.reload()
@@ -188,7 +187,7 @@ async def test_multi_instance_isolation(db_session_factory, redis_client):
 
 async def test_match_running_transition_at_zero(db_session_factory, redis_client):
     entity_id = "timer.test_match_running"
-    await _make_timer(db_session_factory, entity_id, field_id=5, duration_s=1)
+    await _make_timer(db_session_factory, entity_id, field_set_id=5, duration_s=1)
     manager = TimerManager(redis_client, session_factory=db_session_factory, tick_interval=FAST_TICK)
     try:
         await manager.reload()
@@ -219,7 +218,7 @@ async def test_match_running_transition_at_zero(db_session_factory, redis_client
 
 async def test_match_complete_on_match_stopped_event(db_session_factory, redis_client):
     entity_id = "timer.test_match_complete"
-    await _make_timer(db_session_factory, entity_id, field_id=7, duration_s=1)
+    await _make_timer(db_session_factory, entity_id, field_set_id=7, duration_s=1)
     manager = TimerManager(redis_client, session_factory=db_session_factory, tick_interval=FAST_TICK)
     try:
         await manager.start()  # exercises start()'s pub/sub listeners too
@@ -259,7 +258,7 @@ async def test_match_complete_on_match_stopped_event(db_session_factory, redis_c
 
 async def test_stop_timer_manual(db_session_factory, redis_client):
     entity_id = "timer.test_manual_stop"
-    await _make_timer(db_session_factory, entity_id, field_id=9, duration_s=10)
+    await _make_timer(db_session_factory, entity_id, field_set_id=9, duration_s=10)
     manager = TimerManager(redis_client, session_factory=db_session_factory, tick_interval=FAST_TICK)
     try:
         await manager.reload()
@@ -279,7 +278,7 @@ async def test_stop_timer_manual(db_session_factory, redis_client):
 
         events = await events_task
         stopped = [e for e in events if e["type"] == "timer_stopped"][0]
-        assert stopped["payload"]["field_id"] == 9
+        assert stopped["payload"]["field_set_id"] == 9
         assert stopped["payload"]["elapsed"] >= 0
 
         state = manager.get_state(entity_id)
@@ -292,7 +291,7 @@ async def test_stop_timer_manual(db_session_factory, redis_client):
 
 async def test_reset_timer(db_session_factory, redis_client):
     entity_id = "timer.test_reset"
-    await _make_timer(db_session_factory, entity_id, field_id=11, duration_s=1)
+    await _make_timer(db_session_factory, entity_id, field_set_id=11, duration_s=1)
     manager = TimerManager(redis_client, session_factory=db_session_factory, tick_interval=FAST_TICK)
     try:
         await manager.reload()
@@ -315,7 +314,7 @@ async def test_reset_timer(db_session_factory, redis_client):
 
 async def test_reload_removes_deleted_instance(db_session_factory, redis_client):
     entity_id = "timer.test_reload_removed"
-    await _make_timer(db_session_factory, entity_id, field_id=13, duration_s=5)
+    await _make_timer(db_session_factory, entity_id, field_set_id=13, duration_s=5)
     manager = TimerManager(redis_client, session_factory=db_session_factory, tick_interval=FAST_TICK)
     try:
         await manager.reload()
@@ -343,7 +342,7 @@ async def test_reset_then_stop_does_not_report_stale_elapsed(db_session_factory,
     the same (now-idle) instance doesn't report a stale non-zero elapsed
     value left over from before the reset."""
     entity_id = "timer.test_reset_then_stop"
-    await _make_timer(db_session_factory, entity_id, field_id=17, duration_s=1)
+    await _make_timer(db_session_factory, entity_id, field_set_id=17, duration_s=1)
     manager = TimerManager(redis_client, session_factory=db_session_factory, tick_interval=FAST_TICK)
     try:
         await manager.reload()
@@ -373,7 +372,6 @@ async def test_start_countdown_rejects_disabled_instance(db_session_factory, red
             entity_id=entity_id,
             display_name=entity_id,
             field_set_id=1,
-            field_id=1,
             duration_s=30,
             enabled=False,
         )
@@ -390,25 +388,17 @@ async def test_start_countdown_rejects_disabled_instance(db_session_factory, red
         await _cleanup_timers(db_session_factory, [entity_id])
 
 
-async def test_match_stopped_completes_every_timer_in_the_field_set(redis_client):
-    """A timer whose own field_id differs from the stopped match's field
-    still completes when it belongs to the same field set; other field
-    sets are untouched."""
+async def test_match_stopped_completes_the_field_sets_timer(redis_client):
+    """Only the stopped match's field set is completed; without a resolvable
+    field set the event applies only when there is a single timer."""
     from backend.modules.timer.manager import _TimerConfig
 
     manager = TimerManager(redis_client, session_factory=None, tick_interval=FAST_TICK)
 
-    def cfg(eid: str, field_set_id: int, field_id: int) -> _TimerConfig:
-        return _TimerConfig(
-            entity_id=eid, display_name=eid, field_set_id=field_set_id,
-            field_id=field_id, tags=[], enabled=True, duration_s=5,
-        )
+    def cfg(eid: str, field_set_id: int) -> _TimerConfig:
+        return _TimerConfig(entity_id=eid, display_name=eid, field_set_id=field_set_id, tags=[], enabled=True, duration_s=5)
 
-    manager._configs = {
-        "t.same_field": cfg("t.same_field", 1, 7),
-        "t.decoupled": cfg("t.decoupled", 1, 99),
-        "t.other_set": cfg("t.other_set", 2, 7),
-    }
+    manager._configs = {"t.set1": cfg("t.set1", 1), "t.set2": cfg("t.set2", 2)}
     completed: list[str] = []
 
     async def fake_read_state(entity_id):
@@ -420,23 +410,23 @@ async def test_match_stopped_completes_every_timer_in_the_field_set(redis_client
     async def fake_resolve(_entity_id):
         return 1
 
-    manager._read_state = fake_read_state
-    manager._complete_match = fake_complete
-    manager._resolve_field_set_id = fake_resolve
-
-    await manager._handle_match_stopped(
-        {"entity_id": "vex_tm.division_1", "type": "matchStopped", "payload": {"fieldID": 7}}
-    )
-    assert sorted(completed) == ["t.decoupled", "t.same_field"]
-
-    # Unresolvable field set -> falls back to the event's fieldID.
-    completed.clear()
-
     async def no_set(_entity_id):
         return None
 
+    manager._read_state = fake_read_state
+    manager._complete_match = fake_complete
+    event = {"entity_id": "vex_tm.division_1", "type": "matchStopped", "payload": {"fieldID": 7}}
+
+    manager._resolve_field_set_id = fake_resolve
+    await manager._handle_match_stopped(event)
+    assert completed == ["t.set1"]
+
+    completed.clear()
     manager._resolve_field_set_id = no_set
-    await manager._handle_match_stopped(
-        {"entity_id": "vex_tm.division_1", "type": "matchStopped", "payload": {"fieldID": 7}}
-    )
-    assert sorted(completed) == ["t.other_set", "t.same_field"]
+    await manager._handle_match_stopped(event)
+    assert completed == []
+
+    del manager._configs["t.set1"]
+    await manager._handle_match_stopped(event)
+    assert completed == ["t.set2"]
+

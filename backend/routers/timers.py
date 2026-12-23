@@ -124,6 +124,16 @@ async def _publish_cues_changed(redis_client: Any, entity_id: str) -> None:
 # ── Timer instance CRUD (plan §11 "Timers") ──────────────────────────────
 
 
+async def _require_free_field_set(session: AsyncSession, field_set_id: int) -> None:
+    """A field set has one timer (one emcee)."""
+    other = await session.scalar(select(TimerInstance.entity_id).where(TimerInstance.field_set_id == field_set_id))
+    if other is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Field set {field_set_id} already has a timer ({other!r})",
+        )
+
+
 @router.get("", response_model=list[TimerInstanceRead], dependencies=[_require_permission("timers:read")])
 async def list_timers(session: AsyncSession = Depends(get_db)) -> list[TimerInstanceRead]:
     result = await session.execute(select(TimerInstance).order_by(TimerInstance.display_name))
@@ -150,20 +160,22 @@ async def create_timer(
             detail=f"Timer instance {body.entity_id!r} already exists",
         )
 
+    await _require_free_field_set(session, body.field_set_id)
+
     row = TimerInstance(**body.model_dump())
     session.add(row)
     try:
         await session.commit()
     except IntegrityError:
         # The pre-check above and this insert aren't atomic, so two
-        # concurrent creates with the same entity_id can both pass the
-        # check; the DB's unique constraint is the real guard, and a
+        # concurrent creates with the same entity_id or field set can both
+        # pass the check; the DB's unique constraints are the real guard, and a
         # violation here means the same race the pre-check was meant to
         # catch — surface it as the same 409 rather than an unhandled 500.
         await session.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"Timer instance {body.entity_id!r} already exists",
+            detail="A timer with this entity ID or field set already exists",
         ) from None
     await session.refresh(row)
 
@@ -188,6 +200,8 @@ async def update_timer(
     row = await get_timer_or_404(session, entity_id)
 
     updates = body.model_dump(exclude={"regenerate_token"}, exclude_unset=True)
+    if updates.get("field_set_id") not in (None, row.field_set_id):
+        await _require_free_field_set(session, updates["field_set_id"])
     # Every column TimerInstanceUpdate can touch is NOT NULL. Pydantic's
     # `exclude_unset=True` only drops fields absent from the request body —
     # a field explicitly sent as JSON `null` (e.g. {"duration_s": null})

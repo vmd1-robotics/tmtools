@@ -34,8 +34,8 @@ class TimerInstance(Base):
     )
     entity_id: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     display_name: Mapped[str] = mapped_column(String(150), nullable=False)
-    field_set_id: Mapped[int] = mapped_column(Integer, nullable=False)
-    field_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    # One timer (one emcee) per field set.
+    field_set_id: Mapped[int] = mapped_column(Integer, unique=True, nullable=False)
     tags: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
     enabled: Mapped[bool] = mapped_column(Boolean, server_default="true")
     # ── Wave 2b additions (see module docstring) ────────────────────────

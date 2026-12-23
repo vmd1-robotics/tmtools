@@ -6,8 +6,7 @@ import { PERMISSION_CATALOG, INTEGRATION_SCHEMAS } from './catalog';
 import { MATCH_DURATION_S, PROGRAMME, SITE_CONFIG, TEAMS, skills } from './data';
 import {
   callService, captureStatus, cuesChanged, execAutomation, fieldSnapshot, markMoment, replayControl, replayPlay, roomNotice, runActions,
-  resetField, showTeam, startField, stopCurrentRecording, stopField,
-} from './sim';
+  resetField, showTeam, startField, stopCurrentRecording, stopField, activeField } from './sim';
 import { publish } from './bus';
 import { emceeMatch, emceeTeam } from './emcee';
 import { CLIP_URL, db, nowIso, uid } from './state';
@@ -241,11 +240,17 @@ post('/api/v1/capture/replay/:id/control', ({ params, body }) => { replayControl
 
 get('/api/v1/timers', () => db.timers);
 post('/api/v1/timers', ({ body }) => {
-  const t: TimerInstance = { id: uid(), tags: [], enabled: true, duration_s: MATCH_DURATION_S, field_set_id: 1, field_id: 1, created_at: nowIso(), updated_at: nowIso(), prompter_token: `demo-token-${uid()}`, ...body };
+  const t: TimerInstance = { id: uid(), tags: [], enabled: true, duration_s: MATCH_DURATION_S, field_set_id: 1, created_at: nowIso(), updated_at: nowIso(), prompter_token: `demo-token-${uid()}`, ...body };
+  if (db.timers.some((x) => x.field_set_id === t.field_set_id)) {
+    throw new ApiError(409, 'Field set taken', { detail: `Field set ${t.field_set_id} already has a timer` });
+  }
   db.timers.push(t);
   return t;
 });
-const timerField = (id: string): number => find(db.timers, (t) => t.entity_id === id, 'Timer').field_id;
+const timerField = (id: string): number => {
+  find(db.timers, (t) => t.entity_id === id, 'Timer');
+  return activeField();
+};
 post('/api/v1/timers/:id/start', ({ params }) => { startField(timerField(params.id)); return { ok: true }; });
 post('/api/v1/timers/:id/stop', ({ params }) => { stopField(timerField(params.id)); return { ok: true }; });
 post('/api/v1/timers/:id/reset', ({ params }) => { resetField(timerField(params.id)); return { ok: true }; });
@@ -519,9 +524,9 @@ post(`${EMCEE}/messages/:message/ack`, (r) => {
   return m;
 });
 get(`${EMCEE}/matches`, (r) => {
-  const t = emceeTimer(r);
+  emceeTimer(r);
   const schedule = db.matches.map(emceeMatch);
-  const on = fieldSnapshot().matches[String(t.field_id)];
+  const on = fieldSnapshot().matches[String(activeField())];
   const at = on ? db.matches.findIndex((m) => m.n === on.payload.matchNum) : -1;
   return { current: schedule[at] ?? null, next: schedule.slice(at + 1).find((m) => !m.played) ?? null, schedule };
 });

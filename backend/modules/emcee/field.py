@@ -48,25 +48,12 @@ async def schedules(redis: Any, tm_ids: list[str]) -> list[tuple[str, ScheduledM
     return out
 
 
-async def latest_assignment(
-    session: AsyncSession, redis: Any, timer: TimerInstance, tm_ids: list[str]
-) -> dict[str, Any] | None:
-    """The match most recently put on a field of this timer's field set. When
-    the set has a timer per field, each follows only its own field."""
-    others = (
-        await session.execute(
-            select(TimerInstance.field_id).where(
-                TimerInstance.field_set_id == timer.field_set_id,
-                TimerInstance.enabled.is_(True),
-                TimerInstance.field_id != timer.field_id,
-            )
-        )
-    ).first()
+async def latest_assignment(redis: Any, tm_ids: list[str]) -> dict[str, Any] | None:
+    """The match most recently put on any field of the field set."""
     rows: list[dict[str, Any]] = []
     for tm_id in tm_ids:
-        for field_id, row in (await field_state.assignments(redis, tm_id)).items():
-            if others is None or field_id == str(timer.field_id):
-                rows.append({**row, "tm": tm_id})
+        for row in (await field_state.assignments(redis, tm_id)).values():
+            rows.append({**row, "tm": tm_id})
     return max(rows, key=lambda r: r.get("timestamp") or 0, default=None)
 
 
@@ -108,7 +95,7 @@ async def match_context(session: AsyncSession, redis: Any, timer: TimerInstance)
     the next unplayed match in TM's order, which may go to another field set."""
     tm_ids, _ = await field_set_tm(session, timer.field_set_id)
     scheduled = await schedules(redis, tm_ids)
-    assignment = await latest_assignment(session, redis, timer, tm_ids)
+    assignment = await latest_assignment(redis, tm_ids)
     current = None
     index = -1
     if assignment:

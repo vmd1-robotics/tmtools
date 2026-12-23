@@ -225,7 +225,6 @@ export interface TimerInstance {
   entity_id: string;
   display_name: string;
   field_set_id: number;
-  field_id: number;
   tags: string[];
   enabled: boolean;
   duration_s: number;
@@ -238,7 +237,6 @@ export interface TimerInstanceCreate {
   entity_id: string;
   display_name: string;
   field_set_id: number;
-  field_id: number;
   tags?: string[];
   enabled?: boolean;
   duration_s?: number;
@@ -247,7 +245,6 @@ export interface TimerInstanceCreate {
 export interface TimerInstanceUpdate {
   display_name?: string;
   field_set_id?: number;
-  field_id?: number;
   tags?: string[];
   enabled?: boolean;
   duration_s?: number;

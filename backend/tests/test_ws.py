@@ -136,7 +136,7 @@ async def _seed_timer_instance(entity_id: str) -> None:
         factory = async_sessionmaker(bind=engine, expire_on_commit=False)
         async with factory() as session:
             session.add(
-                TimerInstance(entity_id=entity_id, display_name="WS Test", field_set_id=1, field_id=1)
+                TimerInstance(entity_id=entity_id, display_name="WS Test", field_set_id=1)
             )
             await session.commit()
     finally:

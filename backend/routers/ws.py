@@ -293,7 +293,7 @@ class ConnectionManager:
         (plan §C.4's `redTeams`/`blueTeams`/`matchNum`/`round`, plus a
         `high_potential` bool — NEVER `predicted_red`/`predicted_blue`, per
         `predictor.py`'s module docstring) to every Timer/Overlay instance
-        bound to the firing field.
+        of the firing field set.
         """
         payload = data.get("payload", {}) or {}
         field_id = payload.get("fieldID")
@@ -312,12 +312,15 @@ class ConnectionManager:
         }
 
         async with async_session_factory() as session:
-            timer_result = await session.execute(select(TimerInstance).where(TimerInstance.field_id == field_id))
+            timer_result = await session.execute(select(TimerInstance))
             timer_rows = list(timer_result.scalars().all())
             overlay_result = await session.execute(select(OverlayInstance))
             overlay_rows = list(overlay_result.scalars().all())
 
         for row in timer_rows:
+            # Without a field set to go on, only a single timer is unambiguous.
+            if field_set_id is None and len(timer_rows) != 1:
+                continue
             if field_set_id is not None and row.field_set_id != field_set_id:
                 continue
             await self.broadcast(
@@ -352,7 +355,7 @@ class ConnectionManager:
         """Best-effort lookup of the firing `vex_tm` instance's
         `field_set_id` via the Loader's public API (plan §B.5) — same
         degradation pattern as `TimerManager._resolve_field_set_id`: falls
-        back to matching on `field_id` alone if unavailable."""
+        back to the only timer, if there is just one, when unavailable."""
         if not tm_entity_id:
             return None
         try:

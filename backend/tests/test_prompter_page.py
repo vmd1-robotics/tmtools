@@ -47,7 +47,7 @@ async def client_and_db(test_session_factory):
 async def _make_timer(session_factory, entity_id: str) -> TimerInstance:
     async with session_factory() as session:
         row = TimerInstance(
-            entity_id=entity_id, display_name=entity_id, field_set_id=1, field_id=1
+            entity_id=entity_id, display_name=entity_id, field_set_id=1
         )
         session.add(row)
         await session.commit()

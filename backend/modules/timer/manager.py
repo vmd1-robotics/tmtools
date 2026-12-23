@@ -17,7 +17,7 @@ May import from: `backend/core/` (DB, Redis), `backend/models/`
 best-effort only to resolve a bound TM field's `field_set_id` when matching
 `matchStopped` events (see `_handle_match_stopped`) — the Loader module is
 being built in a parallel Wave 2 worktree and may not exist yet, so this
-module must degrade gracefully (fall back to matching on `field_id` alone)
+module must degrade gracefully (fall back to the only timer, if there is just one,)
 rather than hard-depend on it.
 
 Must NOT import from: `routers/`, `modules/automation/`, `modules/scraper/`,
@@ -84,7 +84,6 @@ class _TimerConfig:
     entity_id: str
     display_name: str
     field_set_id: int
-    field_id: int
     tags: list[str]
     enabled: bool
     duration_s: int
@@ -198,7 +197,6 @@ class TimerManager:
                 entity_id=row.entity_id,
                 display_name=row.display_name,
                 field_set_id=row.field_set_id,
-                field_id=row.field_id,
                 tags=list(row.tags or []),
                 enabled=row.enabled,
                 duration_s=row.duration_s,
@@ -237,7 +235,6 @@ class TimerManager:
             "timer_started",
             {
                 "field_set_id": cfg.field_set_id,
-                "field_id": cfg.field_id,
                 "duration_s": cfg.duration_s,
             },
         )
@@ -269,7 +266,6 @@ class TimerManager:
             "timer_stopped",
             {
                 "field_set_id": cfg.field_set_id,
-                "field_id": cfg.field_id,
                 "elapsed": elapsed,
             },
         )
@@ -322,7 +318,6 @@ class TimerManager:
         return {
             "entity_id": cfg.entity_id,
             "field_set_id": cfg.field_set_id,
-            "field_id": cfg.field_id,
             "tags": list(cfg.tags),
             "phase": phase,
             "running": bool(raw.get("running", False)),
@@ -415,8 +410,7 @@ class TimerManager:
                         "timer_milestone",
                         {
                             "field_set_id": cfg.field_set_id,
-                            "field_id": cfg.field_id,
-                            "remaining": remaining,
+                                        "remaining": remaining,
                             "elapsed": elapsed,
                             # Consumers (frontend `stores/ws.ts`) replace their
                             # whole cached timer state with each event's
@@ -437,8 +431,7 @@ class TimerManager:
                         "timer_milestone",
                         {
                             "field_set_id": cfg.field_set_id,
-                            "field_id": cfg.field_id,
-                            # No fixed duration while counting up post-T0;
+                                        # No fixed duration while counting up post-T0;
                             # `remaining` is 0 by convention (see
                             # `_public_state`) and `phase` disambiguates.
                             "remaining": 0,
@@ -473,7 +466,7 @@ class TimerManager:
             entity_id,
             cfg.tags,
             "timer_finished",
-            {"field_set_id": cfg.field_set_id, "field_id": cfg.field_id},
+            {"field_set_id": cfg.field_set_id},
         )
 
     async def _complete_match(self, entity_id: str, cfg: _TimerConfig) -> None:
@@ -548,24 +541,15 @@ class TimerManager:
         await self._handle_match_stopped(data)
 
     async def _handle_match_stopped(self, event: dict[str, Any]) -> None:
-        """Complete the timers of the field set whose match just stopped.
+        """Complete the timer of the field set whose match just stopped.
 
-        Timers belong to a **field set**, not to one field: the `vex_tm`
-        integration that emitted `matchStopped` is bound to a `field_set_id`
-        (plan §B.5), and every enabled timer of that field set that is in
-        `match_running` moves to `match_complete`, whatever its own
-        `field_id` is (a timer decoupled from its originating field must
-        still finish). Timers already in `match_complete` are left alone.
-
-        Fallback: when the field set cannot be resolved (Loader unavailable,
-        unknown entity), match on the event's `fieldID` against `field_id`
-        as before. Caveat: with several fields running at once in one field
-        set, any field's stop completes all running timers of that set.
+        The `vex_tm` integration that emitted `matchStopped` is bound to a
+        `field_set_id` (plan §B.5), and a field set has one timer. A timer
+        already in `match_complete` is left alone. If the field set cannot be
+        resolved (Loader unavailable, unknown entity) the event is applied only
+        when there is a single timer.
         """
         field_set_id = await self._resolve_field_set_id(event.get("entity_id"))
-        field_id = event.get("payload", {}).get("fieldID")
-        if field_set_id is None and field_id is None:
-            return
 
         for entity_id, cfg in list(self._configs.items()):
             if not cfg.enabled:
@@ -577,7 +561,7 @@ class TimerManager:
             if field_set_id is not None:
                 if cfg.field_set_id != field_set_id:
                     continue
-            elif cfg.field_id != field_id:
+            elif len(self._configs) != 1:
                 continue
             state = await self._read_state(entity_id)
             if state.get("phase") == PHASE_MATCH_RUNNING:
