@@ -120,7 +120,6 @@ async def test_create_list_update_delete_timer(app_and_client, cleanup_entities)
             "entity_id": entity_id,
             "display_name": "Test Timer",
             "field_set_id": 1,
-            "field_id": 1,
             "tags": ["fieldCountdown", "fs1"],
             "duration_s": 90,
         },
@@ -138,7 +137,6 @@ async def test_create_list_update_delete_timer(app_and_client, cleanup_entities)
             "entity_id": entity_id,
             "display_name": "Dup",
             "field_set_id": 1,
-            "field_id": 1,
         },
     )
     assert dup_resp.status_code == 409
@@ -162,6 +160,22 @@ async def test_create_list_update_delete_timer(app_and_client, cleanup_entities)
     assert get_after_delete.status_code == 404
 
 
+async def test_a_field_set_has_one_timer(app_and_client, cleanup_entities):
+    _, client, _ = app_and_client
+    first, second = _unique_entity_id(), _unique_entity_id()
+    cleanup_entities.extend([first, second])
+    body = {"display_name": "T", "field_set_id": 41}
+
+    assert (await client.post("/api/v1/timers", json={"entity_id": first, **body})).status_code == 201
+    taken = await client.post("/api/v1/timers", json={"entity_id": second, **body})
+    assert taken.status_code == 409 and first in taken.text
+
+    other = await client.post("/api/v1/timers", json={"entity_id": second, **body, "field_set_id": 42})
+    assert other.status_code == 201
+    assert (await client.put(f"/api/v1/timers/{second}", json={"field_set_id": 41})).status_code == 409
+    assert (await client.put(f"/api/v1/timers/{second}", json={"field_set_id": 42})).status_code == 200
+
+
 async def test_regenerate_token_invalidates_old_token(app_and_client, cleanup_entities):
     _, client, _ = app_and_client
     entity_id = _unique_entity_id()
@@ -169,7 +183,7 @@ async def test_regenerate_token_invalidates_old_token(app_and_client, cleanup_en
 
     create_resp = await client.post(
         "/api/v1/timers",
-        json={"entity_id": entity_id, "display_name": "T", "field_set_id": 1, "field_id": 1},
+        json={"entity_id": entity_id, "display_name": "T", "field_set_id": 1},
     )
     old_token = create_resp.json()["prompter_token"]
 
@@ -190,7 +204,6 @@ async def test_start_stop_reset_via_timer_manager(app_and_client, cleanup_entiti
             "entity_id": entity_id,
             "display_name": "T",
             "field_set_id": 1,
-            "field_id": 1,
             "duration_s": 30,
         },
     )
@@ -240,7 +253,7 @@ async def test_start_returns_503_without_timer_manager(cleanup_entities, test_se
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         await client.post(
             "/api/v1/timers",
-            json={"entity_id": entity_id, "display_name": "T", "field_set_id": 1, "field_id": 1},
+            json={"entity_id": entity_id, "display_name": "T", "field_set_id": 1},
         )
         resp = await client.post(f"/api/v1/timers/{entity_id}/start")
         assert resp.status_code == 503
@@ -253,7 +266,7 @@ async def test_cues_crud(app_and_client, cleanup_entities):
 
     await client.post(
         "/api/v1/timers",
-        json={"entity_id": entity_id, "display_name": "T", "field_set_id": 1, "field_id": 1},
+        json={"entity_id": entity_id, "display_name": "T", "field_set_id": 1},
     )
 
     create_resp = await client.post(
@@ -290,7 +303,7 @@ async def test_cue_mismatched_timer_entity_id_rejected(app_and_client, cleanup_e
 
     await client.post(
         "/api/v1/timers",
-        json={"entity_id": entity_id, "display_name": "T", "field_set_id": 1, "field_id": 1},
+        json={"entity_id": entity_id, "display_name": "T", "field_set_id": 1},
     )
 
     resp = await client.post(
@@ -314,7 +327,6 @@ async def test_update_timer_ignores_explicit_null(app_and_client, cleanup_entiti
             "entity_id": entity_id,
             "display_name": "T",
             "field_set_id": 1,
-            "field_id": 1,
             "duration_s": 60,
         },
     )
@@ -334,7 +346,7 @@ async def test_delete_timer_cascades_cues(app_and_client, cleanup_entities):
 
     await client.post(
         "/api/v1/timers",
-        json={"entity_id": entity_id, "display_name": "T", "field_set_id": 1, "field_id": 1},
+        json={"entity_id": entity_id, "display_name": "T", "field_set_id": 1},
     )
     await client.post(
         f"/api/v1/timers/{entity_id}/cues",
@@ -347,7 +359,7 @@ async def test_delete_timer_cascades_cues(app_and_client, cleanup_entities):
     # Re-create an instance with the same entity_id.
     await client.post(
         "/api/v1/timers",
-        json={"entity_id": entity_id, "display_name": "T2", "field_set_id": 1, "field_id": 1},
+        json={"entity_id": entity_id, "display_name": "T2", "field_set_id": 1},
     )
     cues_resp = await client.get(f"/api/v1/timers/{entity_id}/cues")
     assert cues_resp.status_code == 200
@@ -363,7 +375,7 @@ async def test_create_timer_duplicate_returns_409_not_500(app_and_client, cleanu
     entity_id = _unique_entity_id()
     cleanup_entities.append(entity_id)
 
-    body = {"entity_id": entity_id, "display_name": "T", "field_set_id": 1, "field_id": 1}
+    body = {"entity_id": entity_id, "display_name": "T", "field_set_id": 1}
     first = await client.post("/api/v1/timers", json=body)
     assert first.status_code == 201
 

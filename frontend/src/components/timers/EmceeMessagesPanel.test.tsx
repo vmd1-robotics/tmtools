@@ -12,7 +12,7 @@ vi.mock('../../api/emceeMessages', () => ({
 vi.mock('../../hooks/usePermission', () => ({ usePermission: () => true }));
 
 const timers = ['timer.a', 'timer.b'].map((entity_id, i) => ({
-  entity_id, display_name: `Field ${i + 1}`, field_set_id: i + 1, field_id: 1, duration_s: 60, tags: [], prompter_token: 't', id: entity_id, enabled: true, created_at: '', updated_at: '',
+  entity_id, display_name: `Field ${i + 1}`, field_set_id: i + 1, duration_s: 60, tags: [], prompter_token: 't', id: entity_id, enabled: true, created_at: '', updated_at: '',
 }));
 
 describe('EmceeMessagesPanel', () => {

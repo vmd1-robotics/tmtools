@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TimersPage } from './Timers';
 
 const timers = [
-  { entity_id: 'timer.field1', display_name: 'Field 1 timer', field_set_id: 1, field_id: 1, duration_s: 60, tags: [], prompter_token: 'tok123' },
+  { entity_id: 'timer.field1', display_name: 'Field 1 timer', field_set_id: 1, duration_s: 60, tags: [], prompter_token: 'tok123' },
 ];
 const t = { start: vi.fn(), stop: vi.fn(), reset: vi.fn(), update: vi.fn(), del: vi.fn() };
 const perms = vi.hoisted(() => ({ denied: new Set<string>() }));

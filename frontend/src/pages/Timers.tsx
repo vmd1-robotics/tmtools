@@ -62,7 +62,7 @@ export function TimersPage() {
               <Section
                 key={timer.entity_id}
                 title={timer.display_name}
-                description={`${timer.entity_id} · fieldset ${timer.field_set_id}, field ${timer.field_id} · ${timer.duration_s}s`}
+                description={`${timer.entity_id} · field set ${timer.field_set_id} · ${timer.duration_s}s`}
                 action={phase ? <Badge tone={state?.running ? 'live' : 'neutral'}>{phase}{state?.remaining !== undefined ? ` · ${state.remaining}` : ''}</Badge> : undefined}
               >
                 <div className="flex flex-col gap-3 p-4">

@@ -50,14 +50,14 @@ describe('demo fake API', () => {
   });
 
   it('checks a prompter token', async () => {
-    await expect(demoFetch('/api/v1/public/prompter/timer.field_1', { query: { token: 'wrong' } })).rejects.toMatchObject({ status: 403 });
-    await expect(demoFetch('/api/v1/public/prompter/timer.field_1', { query: { token: 'demo-token-1' } })).resolves.toBeTruthy();
+    await expect(demoFetch('/api/v1/public/prompter/timer.field_set_1', { query: { token: 'wrong' } })).rejects.toMatchObject({ status: 403 });
+    await expect(demoFetch('/api/v1/public/prompter/timer.field_set_1', { query: { token: 'demo-token-1' } })).resolves.toBeTruthy();
   });
 });
 
 describe('demo emcee page', () => {
   const q = { query: { token: 'demo-token-1' } };
-  const base = '/api/v1/public/emcee/timer.field_1';
+  const base = '/api/v1/public/emcee/timer.field_set_1';
 
   it('serves matches, team stats and messages behind the token', async () => {
     await expect(demoFetch(`${base}/matches`, { query: { token: 'nope' } })).rejects.toMatchObject({ status: 403 });
@@ -65,7 +65,7 @@ describe('demo emcee page', () => {
     expect(matches.schedule).toHaveLength(db.matches.length);
     const team = await demoFetch<{ team_name: string; season: unknown }>(`${base}/teams/${matches.next.red[0]}`, q);
     expect(team.season).toBeTruthy();
-    await demoFetch('/api/v1/timers/timer.field_1/messages', { method: 'POST', body: { text: 'Hello', urgent: true } });
+    await demoFetch('/api/v1/timers/timer.field_set_1/messages', { method: 'POST', body: { text: 'Hello', urgent: true } });
     const [newest] = await demoFetch<{ id: string; text: string }[]>(`${base}/messages`, q);
     expect(newest.text).toBe('Hello');
     const acked = await demoFetch<{ acknowledged_at: string | null }>(`${base}/messages/${newest.id}/ack`, { method: 'POST', ...q });

@@ -14,8 +14,8 @@ const VEX = 'vex_tm.main';
 const COUNTDOWN_S = 3;
 const RESULTS_S = 16;
 
-export const timerEntity = (field: number): string => `timer.field_${field}`;
-const fieldOfTimer = (entity: string): number => db.timers.find((t) => t.entity_id === entity)?.field_id ?? 1;
+/** The demo's one timer: its three fields are one field set. */
+export const TIMER_ENTITY = 'timer.field_set_1';
 const fieldTag = (field: number): string[] => [`field${field}`];
 
 type Stage = 'idle' | 'assigned' | 'countdown' | 'running' | 'results';
@@ -23,11 +23,11 @@ interface FieldSim {
   id: number;
   match: DemoMatch | null;
   stage: Stage;
-  /** Seconds spent in this stage (idle starts negative to stagger the fields). */
+  /** Seconds spent in this stage. */
   t: number;
   aborted: boolean;
 }
-const fields: FieldSim[] = Array.from({ length: FIELD_COUNT }, (_, i) => ({ id: i + 1, match: null, stage: 'idle' as Stage, t: -i * 18, aborted: false }));
+const fields: FieldSim[] = Array.from({ length: FIELD_COUNT }, (_, i) => ({ id: i + 1, match: null, stage: 'idle' as Stage, t: 0, aborted: false }));
 const sim = (field: number): FieldSim | undefined => fields.find((f) => f.id === field);
 
 // ── payload helpers ───────────────────────────────────────────────────────
@@ -66,7 +66,7 @@ function overlaysOfField(field: number): string[] {
 }
 
 function announceTimer(f: FieldSim, type = 'timer_state'): void {
-  const entity = timerEntity(f.id);
+  const entity = TIMER_ENTITY;
   const payload = timerPayload(f);
   emit(type, entity, payload, fieldTag(f.id));
   publish('prompter', entity, { type, payload, timestamp: Date.now() / 1000 });
@@ -74,7 +74,7 @@ function announceTimer(f: FieldSim, type = 'timer_state'): void {
 
 function announceMatchToPages(f: FieldSim): void {
   const payload = matchPayload(f);
-  const entity = timerEntity(f.id);
+  const entity = TIMER_ENTITY;
   emit('upcoming_match', entity, payload, fieldTag(f.id));
   publish('prompter', entity, { type: 'upcoming_match', payload, timestamp: Date.now() / 1000 });
   for (const o of overlaysOfField(f.id)) publish('overlay', o, { type: 'upcoming_match', payload, timestamp: Date.now() / 1000 });
@@ -84,6 +84,11 @@ function announceMatchToPages(f: FieldSim): void {
 }
 
 // ── the field state machine ───────────────────────────────────────────────
+
+/** The field whose match is on, or else the one that plays next. */
+export function activeField(): number {
+  return fields.find((f) => f.stage !== 'idle')?.id ?? db.matches.find((m) => !m.score)?.field ?? 1;
+}
 
 function nextMatch(field: number): DemoMatch | null {
   const taken = new Set(fields.map((x) => x.match?.n));
@@ -139,7 +144,8 @@ function tick(): void {
     f.t += 1;
     switch (f.stage) {
       case 'idle':
-        if (f.t >= 1) assign(f);
+        // A field set plays one match at a time.
+        if (f.t >= 1 && f.id === activeField() && fields.every((x) => x.stage === 'idle')) assign(f);
         break;
       case 'assigned':
         if (f.t >= 10) beginCountdown(f);
@@ -197,7 +203,7 @@ export function fieldSnapshot(): FieldStateSnapshot {
 }
 
 export function timerLive(entity: string): Record<string, unknown> {
-  const f = sim(fieldOfTimer(entity));
+  const f = entity === TIMER_ENTITY ? sim(activeField()) : undefined;
   return f ? timerPayload(f) : {};
 }
 
@@ -477,7 +483,7 @@ setSocketHandlers(
   (kind, id, deliver) => {
     const ts = Date.now() / 1000;
     if (kind === 'prompter') {
-      const f = sim(fieldOfTimer(id));
+      const f = sim(activeField());
       if (!f) return;
       deliver({ type: 'timer_state', payload: timerPayload(f), timestamp: ts });
       deliver({ type: 'cues', payload: cuesPayload(id), timestamp: ts });
@@ -491,7 +497,7 @@ setSocketHandlers(
   },
   (kind, id, data) => {
     const m = data as { type?: string } & Record<string, unknown>;
-    if (kind === 'prompter' && m?.type === 'start_countdown') startField(fieldOfTimer(id));
+    if (kind === 'prompter' && m?.type === 'start_countdown') startField(activeField());
     if (kind === 'replay' && m?.type === 'status') {
       const { type: _t, ...rest } = m;
       reportReplayStatus(id, { ...rest, player: true });

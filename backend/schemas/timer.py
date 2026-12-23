@@ -11,7 +11,6 @@ class TimerInstanceBase(BaseModel):
     entity_id: str = Field(..., max_length=100)
     display_name: str = Field(..., max_length=150)
     field_set_id: int
-    field_id: int
     tags: list[str] = Field(default_factory=list)
     enabled: bool = True
     # Wave 2b addition — see backend/models/timer.py docstring.
@@ -27,7 +26,6 @@ class TimerInstanceCreate(TimerInstanceBase):
 class TimerInstanceUpdate(BaseModel):
     display_name: str | None = None
     field_set_id: int | None = None
-    field_id: int | None = None
     tags: list[str] | None = None
     enabled: bool | None = None
     duration_s: int | None = Field(default=None, ge=1)

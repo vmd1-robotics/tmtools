@@ -51,16 +51,17 @@ const integrationState: Record<string, Record<string, unknown>> = {
   'spotify.main': { connected: false },
 };
 
-const timers: TimerInstance[] = Array.from({ length: FIELD_COUNT }, (_, i) => ({
-  id: uid(), entity_id: `timer.field_${i + 1}`, display_name: `Field ${i + 1} timer`, field_set_id: 1, field_id: i + 1, tags: [`field${i + 1}`],
-  enabled: true, duration_s: MATCH_DURATION_S, created_at: ago(60 * 24 * 5), updated_at: ago(60 * 24), prompter_token: `demo-token-${i + 1}`,
-}));
+// One timer per field set, and the demo's three fields are one set.
+const timers: TimerInstance[] = [{
+  id: uid(), entity_id: 'timer.field_set_1', display_name: 'Field set 1 timer', field_set_id: 1, tags: Array.from({ length: FIELD_COUNT }, (_, i) => `field${i + 1}`),
+  enabled: true, duration_s: MATCH_DURATION_S, created_at: ago(60 * 24 * 5), updated_at: ago(60 * 24), prompter_token: 'demo-token-1',
+}];
 
-const cues: PrompterCue[] = timers.flatMap((t, ti) => [
-  ['script', 'Welcome to {{field}}! Our next match is about to begin.'],
+const cues: PrompterCue[] = timers.flatMap((t) => [
+  ['script', 'Welcome, everyone! Our next match is about to begin.'],
   ['note', 'Remind the audience about the pit tours at lunch.'],
   ['runsheet', 'Teams to the field, 2 minutes.'],
-].map(([type, content], i) => ({ id: uid(), timer_entity_id: t.entity_id, content: content.replace('{{field}}', `Field ${ti + 1}`), type, sort_order: i, is_active: i === 0, created_by: 'Demo admin', created_at: ago(300) })));
+].map(([type, content], i) => ({ id: uid(), timer_entity_id: t.entity_id, content, type, sort_order: i, is_active: i === 0, created_by: 'Demo admin', created_at: ago(300) })));
 
 const folders: AutomationFolder[] = [
   { id: 'f-match', name: 'Match flow', parent_id: null, created_at: ago(900) },

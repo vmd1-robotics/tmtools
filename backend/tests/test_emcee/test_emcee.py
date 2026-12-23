@@ -82,7 +82,7 @@ async def env(monkeypatch):
             await s.delete(row)
         for entity, field_set in ((tm_a, 1), (tm_b, 2)):
             s.add(IntegrationInstance(entity_id=entity, domain="vex_tm", display_name=entity, config={"field_set_id": field_set}))
-        timer = TimerInstance(entity_id=timer_id, display_name="Emcee", field_set_id=1, field_id=1)
+        timer = TimerInstance(entity_id=timer_id, display_name="Emcee", field_set_id=1)
         s.add(timer)
         await s.commit()
         await s.refresh(timer)

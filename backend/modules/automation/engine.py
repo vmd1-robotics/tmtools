@@ -91,7 +91,7 @@ class _DotDict(dict):
     """Thin dict subclass giving attribute access to keys (recursively),
     e.g. `trigger.payload.fieldID` and `trigger.entity.tags` (plan §5.8's
     Jinja2 context: "`trigger` — the raw event (`.entity_id`, `.payload`,
-    `.entity.tags`, `.entity.field`)"). Plain `dict` access (`trigger['x']`)
+    `.entity.tags`)"). Plain `dict` access (`trigger['x']`)
     keeps working too."""
 
     def __getattr__(self, item: str) -> Any:
@@ -293,7 +293,6 @@ class AutomationEngine:
 
         self._automations: list[_CompiledAutomation] = []
         self._scripts: dict[str, _CompiledScript] = {}
-        self._timer_field_by_entity: dict[str, int] = {}
 
         self._events_task: asyncio.Task | None = None
         self._config_task: asyncio.Task | None = None
@@ -353,8 +352,6 @@ class AutomationEngine:
                 continue
             compiled_scripts[row.name] = _CompiledScript(name=row.name, actions=actions)
         self._scripts = compiled_scripts
-
-        self._timer_field_by_entity = {row.entity_id: row.field_id for row in timer_rows}
 
     async def trigger(self, automation_id: uuid.UUID, context: dict = {}) -> dict:  # noqa: B006 — frozen signature
         """Manually fires one automation's action chain immediately,
@@ -531,11 +528,6 @@ class AutomationEngine:
         pairs = await asyncio.gather(*(_one(i) for i in instances))
         return dict(pairs)
 
-    def _entity_field(self, entity_id: str | None) -> int | None:
-        if not entity_id:
-            return None
-        return self._timer_field_by_entity.get(entity_id)
-
     @staticmethod
     def _domain_fallback(entity_id: str, candidates: list[str]) -> str | None:
         """An automation may name an entity that does not exist (renamed/deleted, or just the domain: `vex_tm`).
@@ -584,7 +576,7 @@ class AutomationEngine:
                 "entity_id": event.entity_id,
                 "type": event.type,
                 "payload": _wrap(event.payload),
-                "entity": _DotDict({"tags": list(event.entity_tags), "field": self._entity_field(event.entity_id)}),
+                "entity": _DotDict({"tags": list(event.entity_tags)}),
             }
         )
         context: dict[str, Any] = {"trigger": trigger_obj}
@@ -895,7 +887,6 @@ class AutomationEngine:
                     {
                         "entity_id": candidate.entity_id,
                         "tags": list(getattr(candidate, "tags", [])),
-                        "field": self._entity_field(candidate.entity_id),
                     }
                 )
                 try:
