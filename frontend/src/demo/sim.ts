@@ -124,10 +124,10 @@ function beginMatch(f: FieldSim): void {
 
 function endMatch(f: FieldSim, aborted: boolean): void {
   f.aborted = aborted;
-  announceTimer(f, aborted ? 'timer_stopped' : 'timer_finished');
-  emit('matchStopped', VEX, { fieldID: f.id, matchNum: f.match?.n }, fieldTag(f.id));
   f.stage = 'results';
   f.t = 0;
+  announceTimer(f, aborted ? 'timer_stopped' : 'timer_finished');
+  emit('matchStopped', VEX, { fieldID: f.id, matchNum: f.match?.n }, fieldTag(f.id));
 }
 
 function clearField(f: FieldSim): void {
@@ -312,20 +312,20 @@ export async function callService(service: string, target: string | undefined, d
       markMoment(num(data.seconds) ?? 10);
       break;
     case 'vex_tm.start_match':
-      startField(Number(states(VEX, 'current_field')) || 1);
+      startField(activeField());
       break;
     case 'vex_tm.end_early':
     case 'vex_tm.abort':
-      stopField(Number(states(VEX, 'current_field')) || 1);
+      stopField(activeField());
       break;
     case 'vex_tm.reset':
-      resetField(Number(states(VEX, 'current_field')) || 1);
+      resetField(activeField());
       break;
     case 'vex_tm.queue_next_match':
-      queueNextMatch(Number(states(VEX, 'current_field')) || 1);
+      queueNextMatch(activeField());
       break;
     case 'vex_tm.set_audience_display':
-      emit('audienceDisplayChanged', VEX, { fieldID: Number(states(VEX, 'current_field')) || 1, display: String(data.display) });
+      emit('audienceDisplayChanged', VEX, { fieldID: activeField(), display: String(data.display) });
       break;
     default:
       break; // osc, artnet, spotify, the rest of the services: accepted and logged

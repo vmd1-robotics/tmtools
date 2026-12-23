@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.core import field_state
 from backend.core.brand import REDIS_PREFIX
 from backend.models.integration import IntegrationInstance
+from backend.models.settings import SystemSetting
 from backend.models.timer import TimerInstance
 from backend.modules.notifications.logic import ScheduledMatch, match_label, parse_schedule
 
@@ -91,7 +92,7 @@ def _from_payload(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 async def match_context(session: AsyncSession, redis: Any, timer: TimerInstance) -> dict[str, Any]:
-    """`{"current", "next", "schedule"}` for the timer's field set. `next` is
+    """`{"program", "current", "next", "schedule"}` for the timer's field set. `next` is
     the next unplayed match in TM's order, which may go to another field set."""
     tm_ids, _ = await field_set_tm(session, timer.field_set_id)
     scheduled = await schedules(redis, tm_ids)
@@ -123,7 +124,9 @@ async def match_context(session: AsyncSession, redis: Any, timer: TimerInstance)
     else:
         upcoming = (m for _, m in scheduled)
     following = next((m for m in upcoming if not m.scored), None)
+    competition = await session.get(SystemSetting, "competition")
     return {
+        "program": ((competition.value if competition else None) or {}).get("program") or "V5RC",
         "current": current,
         "next": _match_dict(following) if following else None,
         "schedule": [_match_dict(m) for _, m in scheduled],

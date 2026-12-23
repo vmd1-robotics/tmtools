@@ -64,6 +64,7 @@ class ScheduledMatch:
     blue: tuple[str, ...]
     final_score: tuple[int, int] | None
     idx: int  # position within its division's chronological list
+    teamwork: bool = False  # TM sent one score, shared by both sides (VIQRC)
 
     @property
     def teams(self) -> tuple[str, ...]:
@@ -105,11 +106,13 @@ def parse_division(division_id: Any, matches: list[dict[str, Any]]) -> list[Sche
         mt = info["matchTuple"]
         alliances = info.get("alliances") or []
         score = raw.get("finalScore")
-        final = (
-            (int(score[0]), int(score[1]))
-            if isinstance(score, (list, tuple)) and len(score) >= 2 and all(isinstance(s, (int, float)) for s in score[:2])
-            else None
+        numbers = (
+            [int(s) for s in score[:2]]
+            if isinstance(score, (list, tuple)) and score and all(isinstance(s, (int, float)) for s in score[:2])
+            else []
         )
+        # One number is a teamwork score: it stands for both sides.
+        final = (numbers[0], numbers[-1]) if numbers else None
         out.append(
             ScheduledMatch(
                 key=match_key_from_tuple({**mt, "division": mt.get("division", division_id)}),
@@ -123,6 +126,7 @@ def parse_division(division_id: Any, matches: list[dict[str, Any]]) -> list[Sche
                 blue=_alliance_teams(alliances, 1),
                 final_score=final,
                 idx=idx,
+                teamwork=len(numbers) == 1,
             )
         )
     return out
@@ -298,7 +302,9 @@ def score_text(m: ScheduledMatch, own_teams: list[str] | None = None) -> tuple[s
     assert m.final_score is not None
     red, blue = m.final_score
     teams = f" ({', '.join(own_teams)})" if own_teams else ""
-    body = f"Red {red} – Blue {blue}"
-    if not own_teams:
+    body = f"Score {red}" if m.teamwork else f"Red {red} – Blue {blue}"
+    if m.teamwork and not own_teams:
+        body += f"  |  {', '.join(m.teams)}"
+    elif not own_teams:
         body += f"  |  Red: {', '.join(m.red)}  Blue: {', '.join(m.blue)}"
     return f"{m.label} final{teams}", body

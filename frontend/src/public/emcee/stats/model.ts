@@ -15,7 +15,15 @@ export interface Tile {
 
 const MAX_TILES = 6;
 
-export function tiles(t: TeamStats): Tile[] {
+/** VIQRC plays teamwork matches: one shared score, no opponents, so nothing about winning,
+ *  red/blue or autonomous applies. */
+const VS_ONLY = new Set([
+  'Record', 'Qual Record', 'Qual Win %', 'Autonomous Win %', 'Event AWPs', 'Event Auto Win %', 'Auto Points',
+  'Win Points', 'Strength', 'Avg Points Conceded', 'Avg Point Margin',
+]);
+export const forProgram = <T extends { label: string }>(rows: T[], iq: boolean): T[] => (iq ? rows.filter((r) => !VS_ONLY.has(r.label)) : rows);
+
+export function tiles(t: TeamStats, iq = false): Tile[] {
   const e = t.event;
   const s = t.season;
   const all: (Tile | false)[] = [
@@ -29,7 +37,7 @@ export function tiles(t: TeamStats): Tile[] {
     !!s && s.win_pct !== null && { label: 'Qual Win %', value: pct(s.win_pct), season: true },
     !!s && s.skills_rank !== null && { label: 'Skills Rank', value: num(s.skills_rank), season: true },
   ];
-  return all.filter((x): x is Tile => !!x).slice(0, MAX_TILES);
+  return forProgram(all.filter((x): x is Tile => !!x), iq).slice(0, MAX_TILES);
 }
 
 export interface Row {
@@ -87,7 +95,7 @@ export function best(values: (number | null | undefined)[], lowerWins = false): 
 export function followed(matches: EmceeMatches | undefined): EmceeMatch | null {
   if (!matches) return null;
   const { current, next, schedule } = matches;
-  return (current && !current.played ? current : null) ?? next ?? current ?? schedule[schedule.length - 1] ?? null;
+  return current ?? next ?? schedule[schedule.length - 1] ?? null;
 }
 
 export function matchStatus(match: EmceeMatch, matches: EmceeMatches): 'On field' | 'Up next' | 'Played' | 'Scheduled' {

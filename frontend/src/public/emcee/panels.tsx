@@ -1,5 +1,5 @@
 /** The emcee page's timer, messages, instant replay and agenda panels. */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Square } from 'lucide-react';
 import { formatClock, renderMarkdown } from '../../lib/miniMarkdown';
 import { DEFAULT_SETUP, MARK_LENGTHS, SPEEDS, loadSetup, momentPlayable, recordingLabel, saveSetup, type DeskSetup } from '../../lib/analysis';
@@ -19,13 +19,14 @@ export interface Cue {
 const PHASES: Record<string, string> = { idle: 'Idle', countdown: 'Countdown', match_running: 'Match Running', match_complete: 'Match Complete' };
 const errorText = (e: unknown): string => (e instanceof Error ? e.message : 'Something went wrong');
 
-export function TimerPanel({ timer, matchTitle, highPotential, startDisabled, startError, onStart }: {
+export function TimerPanel({ timer, matchTitle, highPotential, startDisabled, startError, onStart, hideButton }: {
   timer: TimerPayload | null;
   matchTitle: string;
   highPotential: boolean;
   startDisabled: boolean;
   startError: string;
   onStart: () => void;
+  hideButton: ReactNode;
 }) {
   const phase = timer?.phase || 'idle';
   const remaining = timer?.remaining ?? 0;
@@ -35,6 +36,7 @@ export function TimerPanel({ timer, matchTitle, highPotential, startDisabled, st
       <div className="timer-head">
         <span className="phase">{PHASES[phase] || phase}</span>
         <span className="match-title">{matchTitle}</span>
+        {hideButton}
       </div>
       {highPotential ? <div className="match-flag">⚡ High-potential match</div> : null}
       <div className="timer-body">
@@ -54,11 +56,12 @@ const timeOf = (iso: string): string => {
   return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 };
 
-export function MessagesPanel({ messages, onAcknowledge, active, next }: {
+export function MessagesPanel({ messages, onAcknowledge, active, next, hideButton }: {
   messages: EmceeMessage[];
   onAcknowledge: (id: string) => void;
   active: Cue | null;
   next: Cue | null;
+  hideButton: ReactNode;
 }) {
   const unread = messages.filter((m) => !m.acknowledged_at).length;
   return (
@@ -66,6 +69,7 @@ export function MessagesPanel({ messages, onAcknowledge, active, next }: {
       <div className="panel-head">
         <h2>Messages</h2>
         {unread ? <span className="count">{unread} new</span> : null}
+        {hideButton}
       </div>
       <div className="scroll">
         {messages.length === 0 ? <p className="dim">No messages yet.</p> : null}
@@ -101,7 +105,7 @@ export function MessagesPanel({ messages, onAcknowledge, active, next }: {
   );
 }
 
-export function ReplayPanel({ emcee }: { emcee: Emcee }) {
+export function ReplayPanel({ emcee, hideButton }: { emcee: Emcee; hideButton: ReactNode }) {
   const [setup, setSetup] = useState<DeskSetup>(() => loadSetup());
   const [allFields, setAllFields] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -171,6 +175,7 @@ export function ReplayPanel({ emcee }: { emcee: Emcee }) {
         <span className={`status${player?.playing ? ' on' : ''}`}>
           {player?.playing ? `${player.paused ? 'Paused' : 'Playing'} ${player.label ?? ''} · ${player.rate ?? 1}×` : data && !data.agent_connected ? 'Capture agent offline' : 'Nothing playing'}
         </span>
+        {hideButton}
       </div>
       <div className="scroll">
         {data && !can ? (

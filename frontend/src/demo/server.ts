@@ -528,7 +528,8 @@ get(`${EMCEE}/matches`, (r) => {
   const schedule = db.matches.map(emceeMatch);
   const on = fieldSnapshot().matches[String(activeField())];
   const at = on ? db.matches.findIndex((m) => m.n === on.payload.matchNum) : -1;
-  return { current: schedule[at] ?? null, next: schedule.slice(at + 1).find((m) => !m.played) ?? null, schedule };
+  return { current: schedule[at] ?? null, next: schedule.slice(at + 1).find((m) => !m.played) ?? null, schedule,
+    program: (db.settings.find((s) => s.key === 'competition')?.value as { program?: string } | undefined)?.program ?? 'V5RC' };
 });
 get(`${EMCEE}/teams`, (r) => {
   emceeTimer(r);
@@ -554,6 +555,10 @@ get(`${EMCEE}/replay`, (r) => {
     can_control: true,
     can_switch_video: true,
   };
+});
+get(`${EMCEE}/controls`, (r) => {
+  emceeTimer(r);
+  return { tm_entity_id: 'vex_tm.main', audience: fieldSnapshot().audience?.['vex_tm.main']?.display ?? null, signed_in: true, can_control: true };
 });
 post(`${EMCEE}/replay/play`, (r) => { emceeTimer(r); replayPlay(r.body.replay_id, r.body); return { ok: true }; });
 post(`${EMCEE}/replay/control`, (r) => { emceeTimer(r); replayControl(r.body.replay_id, r.body); return { ok: true }; });

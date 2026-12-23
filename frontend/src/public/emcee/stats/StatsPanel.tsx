@@ -8,12 +8,13 @@ import {
   useRefreshAll, useTeamList, useTeamStats, useUpdateStats,
   type Emcee, type EmceeMatch, type EmceeMatches, type EmceeMessage, type TeamStats,
 } from '../api';
-import { EVENT_ROWS, SEASON_ROWS, ago, best, followed, matchStatus, num, pct, tiles, wlt } from './model';
+import { EVENT_ROWS, SEASON_ROWS, ago, best, followed, forProgram, matchStatus, num, pct, tiles, wlt } from './model';
 import './stats.css';
 
 type Query = ReturnType<typeof useTeamStats>[number];
 type Dialog = { kind: 'team'; number: string } | { kind: 'compare' } | { kind: 'messages' } | null;
 
+const BROWSE_MS = 30_000;
 const roundName = (m: EmceeMatch): string => (m.round === 'QUAL' ? 'Qualification' : m.round === 'PRACTICE' ? 'Practice' : 'Elimination');
 const short = (m: EmceeMatch): string => (m.round === 'QUAL' ? `Q${m.number}` : m.label);
 const problemText = (t: TeamStats): string | null =>
@@ -46,7 +47,8 @@ function Modal({ title, onClose, wide, children }: { title: string; onClose: () 
   );
 }
 
-function TeamCard({ number, query, alliance, onOpen }: { number: string; query: Query | undefined; alliance: 'red' | 'blue'; onOpen: () => void }) {
+function TeamCard({ number, query, alliance, onOpen }: { number: string; query: Query | undefined; alliance: 'red' | 'blue' | 'neutral'; onOpen: () => void }) {
+  const iq = alliance === 'neutral';
   const team = query?.data;
   return (
     <button type="button" className="es-card" aria-label={`Team ${number} statistics`} onClick={onOpen}>
@@ -60,7 +62,7 @@ function TeamCard({ number, query, alliance, onOpen }: { number: string; query: 
         {!team ? <span className="es-note">{query?.isError ? 'No statistics found.' : 'Loading…'}</span> : null}
         {team ? (
           <span className="es-tiles">
-            {tiles(team).map((t) => (
+            {tiles(team, iq).map((t) => (
               <span key={t.label} className={`es-tile${t.season ? ' season' : ''}`}>
                 {t.season ? <span className="es-season">Season</span> : null}
                 <span className="es-label">{t.label}</span>
@@ -69,7 +71,7 @@ function TeamCard({ number, query, alliance, onOpen }: { number: string; query: 
             ))}
           </span>
         ) : null}
-        {team && !tiles(team).length ? <span className="es-note">No statistics yet.</span> : null}
+        {team && !tiles(team, iq).length ? <span className="es-note">No statistics yet.</span> : null}
         {team && problemText(team) ? <span className="es-note">{problemText(team)}</span> : null}
       </span>
     </button>
@@ -86,7 +88,7 @@ const Item = ({ label, value, sub }: { label: string; value: string; sub?: strin
   </div>
 );
 
-function TeamDetail({ emcee, number, onClose }: { emcee: Emcee; number: string; onClose: () => void }) {
+function TeamDetail({ emcee, number, iq, onClose }: { emcee: Emcee; number: string; iq: boolean; onClose: () => void }) {
   const [query] = useTeamStats(emcee, [number]);
   const t = query.data;
   const e = t?.event;
@@ -109,15 +111,15 @@ function TeamDetail({ emcee, number, onClose }: { emcee: Emcee; number: string; 
             {e ? (
               <dl className="es-grid three">
                 <Item label="Qualification Rank" value={e.rank === null ? '—' : `#${e.rank}`} />
-                <Item label="Wins" value={num(e.wins)} />
-                <Item label="Losses" value={num(e.losses)} />
-                <Item label="Ties" value={num(e.ties)} />
-                <Item label="Win Points (WP)" value={num(e.wp)} />
-                <Item label="Autonomous Points (AP)" value={num(e.ap)} />
-                <Item label="Strength of Schedule (SP)" value={num(e.sp)} />
-                <Item label="Event Autonomous Win %" value={pct(e.auto_win_pct)} />
+                {iq ? null : <Item label="Wins" value={num(e.wins)} />}
+                {iq ? null : <Item label="Losses" value={num(e.losses)} />}
+                {iq ? null : <Item label="Ties" value={num(e.ties)} />}
+                {iq ? null : <Item label="Win Points (WP)" value={num(e.wp)} />}
+                {iq ? null : <Item label="Autonomous Points (AP)" value={num(e.ap)} />}
+                {iq ? null : <Item label="Strength of Schedule (SP)" value={num(e.sp)} />}
+                {iq ? null : <Item label="Event Autonomous Win %" value={pct(e.auto_win_pct)} />}
                 <Item label="Event Average Points" value={num(e.avg_score)} />
-                <Item label="Event AWPs" value={num(e.awps)} />
+                {iq ? null : <Item label="Event AWPs" value={num(e.awps)} />}
                 <Item label="Event Total Points Scored" value={num(e.total_points)} />
                 <Item label="Event High Score" value={num(e.high_score)} />
                 {e.skills ? <Item label="Skills Rank" value={e.skills.rank === null ? '—' : `#${e.skills.rank}`} sub={`Score ${num(e.skills.total)}`} /> : null}
@@ -130,13 +132,13 @@ function TeamDetail({ emcee, number, onClose }: { emcee: Emcee; number: string; 
             <h3>Season Statistics</h3>
             {s ? (
               <dl className="es-grid four">
-                <Item label="Qual Record" value={wlt(s)} />
-                <Item label="Match Record" value={s.match_record ? wlt(s.match_record) : '—'} sub={s.elim_record ? `Elims ${wlt(s.elim_record)}` : undefined} />
-                <Item label="Qual Win %" value={pct(s.win_pct)} />
-                <Item label="Autonomous Win %" value={pct(s.auto_win_pct)} />
+                {iq ? null : <Item label="Qual Record" value={wlt(s)} />}
+                {iq ? null : <Item label="Match Record" value={s.match_record ? wlt(s.match_record) : '—'} sub={s.elim_record ? `Elims ${wlt(s.elim_record)}` : undefined} />}
+                {iq ? null : <Item label="Qual Win %" value={pct(s.win_pct)} />}
+                {iq ? null : <Item label="Autonomous Win %" value={pct(s.auto_win_pct)} />}
                 <Item label="Avg Points Scored" value={num(s.avg_scored ?? s.avg_score)} />
-                <Item label="Avg Points Conceded" value={num(s.avg_conceded)} />
-                <Item label="Avg Point Margin" value={num(s.avg_margin)} />
+                {iq ? null : <Item label="Avg Points Conceded" value={num(s.avg_conceded)} />}
+                {iq ? null : <Item label="Avg Point Margin" value={num(s.avg_margin)} />}
                 <Item label="Average Qual Rank (AQR)" value={num(s.avg_qual_rank)} />
                 <Item label="Number of Events" value={num(s.events)} />
                 <Item label="Average High Score" value={num(s.avg_high_score)} />
@@ -153,9 +155,9 @@ function TeamDetail({ emcee, number, onClose }: { emcee: Emcee; number: string; 
               <div className="es-form">
                 <div>
                   <span className="es-muted">Last {form.length} Matches</span>
-                  <span className="es-dots">
+                  {iq ? null : <span className="es-dots">
                     {form.map((m, i) => <span key={i} className={`es-dot ${m.result}`}>{m.result}</span>)}
-                  </span>
+                  </span>}
                 </div>
                 <div>
                   <span className="es-muted">Average Points (Last {form.length})</span>
@@ -167,8 +169,8 @@ function TeamDetail({ emcee, number, onClose }: { emcee: Emcee; number: string; 
                   {t.recent.map((m) => (
                     <li key={m.label}>
                       <span>{m.label}</span>
-                      <span className={`es-side ${m.alliance}`}>{m.alliance}</span>
-                      <span>{m.score} – {m.against}</span>
+                      {iq ? null : <span className={`es-side ${m.alliance}`}>{m.alliance}</span>}
+                      <span>{iq ? m.score : `${m.score} – ${m.against}`}</span>
                     </li>
                   ))}
                 </ul>
@@ -193,11 +195,11 @@ function TeamDetail({ emcee, number, onClose }: { emcee: Emcee; number: string; 
   );
 }
 
-function Compare({ match, teams, queries, onUpdate, updating, onClose }: {
-  match: EmceeMatch; teams: string[]; queries: Query[]; onUpdate: () => void; updating: boolean; onClose: () => void;
+function Compare({ match, iq, teams, queries, onUpdate, updating, onClose }: {
+  iq: boolean; match: EmceeMatch; teams: string[]; queries: Query[]; onUpdate: () => void; updating: boolean; onClose: () => void;
 }) {
   const [tab, setTab] = useState<'event' | 'season'>('event');
-  const rows = tab === 'event' ? EVENT_ROWS : SEASON_ROWS;
+  const rows = forProgram(tab === 'event' ? EVENT_ROWS : SEASON_ROWS, iq);
   return (
     <Modal title={`Compare teams in Match ${short(match)}`} onClose={onClose} wide>
       <button type="button" className="es-wide" disabled={updating} onClick={onUpdate}>
@@ -215,7 +217,7 @@ function Compare({ match, teams, queries, onUpdate, updating, onClose }: {
           <thead>
             <tr>
               <th>Metric</th>
-              {teams.map((n) => <th key={n} className={match.red.includes(n) ? 'red' : 'blue'}>{n}</th>)}
+              {teams.map((n) => <th key={n} className={iq ? '' : match.red.includes(n) ? 'red' : 'blue'}>{n}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -263,24 +265,67 @@ function MatchPicker({ schedule, selected, onPick }: { schedule: EmceeMatch[]; s
   );
 }
 
-export function StatsPanel({ emcee, matches, messages, onAcknowledge }: {
-  emcee: Emcee; matches: EmceeMatches | undefined; messages: EmceeMessage[]; onAcknowledge: (id: string) => void;
+/** The match picker and score, top right of the page. What is picked here drives the stats. */
+export function MatchSelector({ matches, selected, onPick }: {
+  matches: EmceeMatches | undefined; selected: EmceeMatch | null; onPick: (key: string | null) => void;
 }) {
+  const schedule = matches?.schedule ?? [];
+  const index = selected ? schedule.findIndex((m) => m.key === selected.key) : -1;
+  const status = selected && matches ? matchStatus(selected, matches) : null;
+  const step = (by: number) => schedule[index + by] && onPick(schedule[index + by].key);
+  const [red, blue] = selected?.score ?? ['–', '–'];
+  const iq = matches?.program === 'VIQRC';
+  const shared = selected?.score ? Math.max(...selected.score) : '–';
+
+  return (
+    <div className="es es-selector" role="group" aria-label="Match">
+      <div className="es-bar">
+        {status ? <span className={`es-status ${status.replace(' ', '-').toLowerCase()}`}>{status}</span> : null}
+        <span className="es-score" aria-label={!selected?.score ? 'No score yet' : iq ? `Score: ${shared}` : `Score: red ${red}, blue ${blue}`}>
+          {iq ? <b className="neutral">{shared}</b> : (
+            <>
+              <b className="red">{red}</b>
+              <b className="blue">{blue}</b>
+            </>
+          )}
+        </span>
+        <button type="button" className="es-btn square" aria-label="Previous match" disabled={index <= 0} onClick={() => step(-1)}><ChevronLeft size={16} /></button>
+        <MatchPicker schedule={schedule} selected={selected} onPick={onPick} />
+        <button type="button" className="es-btn square" aria-label="Next match" disabled={index < 0 || index >= schedule.length - 1} onClick={() => step(1)}><ChevronRight size={16} /></button>
+        <button type="button" className="es-btn square" aria-label="Jump to the current match" title="Follow the current match" onClick={() => onPick(null)}><Clock size={16} /></button>
+      </div>
+    </div>
+  );
+}
+
+/** The match the page is showing: the latest one, unless another was picked a moment ago. */
+export function useSelectedMatch(matches: EmceeMatches | undefined) {
   const [picked, setPicked] = useState<string | null>(null);
+  // Looking at another match is temporary: the page goes back to the latest one when the field
+  // set moves on, or after a short while.
+  const followedKey = followed(matches)?.key;
+  useEffect(() => setPicked(null), [followedKey]);
+  useEffect(() => {
+    if (picked === null) return;
+    const t = setTimeout(() => setPicked(null), BROWSE_MS);
+    return () => clearTimeout(t);
+  }, [picked]);
+  const selected = matches?.schedule.find((m) => m.key === picked) ?? followed(matches);
+  return [selected, setPicked] as const;
+}
+
+export function StatsPanel({ emcee, iq, selected, messages, onAcknowledge, hideButton }: {
+  iq: boolean; emcee: Emcee; selected: EmceeMatch | null; messages: EmceeMessage[]; onAcknowledge: (id: string) => void; hideButton: ReactNode;
+}) {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [search, setSearch] = useState<string | null>(null);
-  const schedule = matches?.schedule ?? [];
-  const selected = schedule.find((m) => m.key === picked) ?? followed(matches);
-  const index = selected ? schedule.findIndex((m) => m.key === selected.key) : -1;
   const teams = selected ? [...selected.red, ...selected.blue] : [];
   const queries = useTeamStats(emcee, teams);
   const update = useUpdateStats(emcee);
   const refresh = useRefreshAll(emcee);
   const { data: teamList = [] } = useTeamList(emcee, search !== null);
   const unread = messages.filter((m) => !m.acknowledged_at);
-  const status = selected && matches ? matchStatus(selected, matches) : null;
   const close = () => setDialog(null);
-  const step = (by: number) => schedule[index + by] && setPicked(schedule[index + by].key);
   const find = () => {
     const number = (search ?? '').trim().split(/\s/)[0].toUpperCase();
     if (/^[0-9A-Z]{1,10}$/.test(number)) {
@@ -292,12 +337,6 @@ export function StatsPanel({ emcee, matches, messages, onAcknowledge }: {
   return (
     <section className="es" aria-label="Team stats">
       <div className="es-bar">
-        <button type="button" className="es-btn square" aria-label="Previous match" disabled={index <= 0} onClick={() => step(-1)}><ChevronLeft size={16} /></button>
-        <span className="es-muted es-matchlabel">Match:</span>
-        <MatchPicker schedule={schedule} selected={selected} onPick={setPicked} />
-        <button type="button" className="es-btn square" aria-label="Next match" disabled={index < 0 || index >= schedule.length - 1} onClick={() => step(1)}><ChevronRight size={16} /></button>
-        <button type="button" className="es-btn square" aria-label="Jump to the current match" title="Follow the current match" onClick={() => setPicked(null)}><Clock size={16} /></button>
-        {status ? <span className={`es-status ${status.replace(' ', '-').toLowerCase()}`}>{status}</span> : null}
         <span className="es-spacer" />
         <button type="button" className="es-btn es-announce" aria-label="Announcements" onClick={() => setDialog({ kind: 'messages' })}>
           <Megaphone size={16} /> <span>Announcements</span>
@@ -315,12 +354,17 @@ export function StatsPanel({ emcee, matches, messages, onAcknowledge }: {
             <button type="submit" className="es-btn">Show</button>
           </form>
         )}
+        {hideButton}
       </div>
       {update.isError ? <p className="es-note" role="alert">Could not update the stats.</p> : null}
       <div className="es-body">
         {selected ? (
           <div className="es-match">
-            {(['red', 'blue'] as const).map((alliance) => (
+            {iq ? teams.map((n, i) => (
+              <div key={n} className="es-alliance">
+                <TeamCard number={n} alliance="neutral" query={queries[i]} onOpen={() => setDialog({ kind: 'team', number: n })} />
+              </div>
+            )) : (['red', 'blue'] as const).map((alliance) => (
               <div key={alliance} className={`es-alliance ${alliance}`} aria-label={`${alliance} alliance`} role="group">
                 {selected[alliance].map((n) => (
                   <TeamCard key={n} number={n} alliance={alliance} query={queries[teams.indexOf(n)]} onOpen={() => setDialog({ kind: 'team', number: n })} />
@@ -333,9 +377,9 @@ export function StatsPanel({ emcee, matches, messages, onAcknowledge }: {
         )}
       </div>
 
-      {dialog?.kind === 'team' ? <TeamDetail emcee={emcee} number={dialog.number} onClose={close} /> : null}
+      {dialog?.kind === 'team' ? <TeamDetail iq={iq} emcee={emcee} number={dialog.number} onClose={close} /> : null}
       {dialog?.kind === 'compare' && selected ? (
-        <Compare match={selected} teams={teams} queries={queries} updating={update.isPending} onUpdate={() => update.mutate(teams)} onClose={close} />
+        <Compare iq={iq} match={selected} teams={teams} queries={queries} updating={update.isPending} onUpdate={() => update.mutate(teams)} onClose={close} />
       ) : null}
       {dialog?.kind === 'messages' ? (
         <Modal title="Announcements" onClose={close}>

@@ -16,6 +16,7 @@ export interface EmceeMatch {
   time_scheduled: number | null;
 }
 export interface EmceeMatches {
+  program?: 'V5RC' | 'VIQRC';
   current: EmceeMatch | null;
   next: EmceeMatch | null;
   schedule: EmceeMatch[];
@@ -117,6 +118,16 @@ const post = <T>(e: Emcee, path: string, body?: unknown) =>
 
 export const useMatches = (e: Emcee) =>
   useQuery({ queryKey: key(e, 'matches'), queryFn: () => get<EmceeMatches>(e, '/matches'), refetchInterval: 5000 });
+
+export interface EmceeControls {
+  tm_entity_id: string | null;
+  audience: string | null;
+  signed_in: boolean;
+  can_control: boolean;
+}
+
+export const useControls = (e: Emcee) =>
+  useQuery({ queryKey: key(e, 'controls'), queryFn: () => get<EmceeControls>(e, '/controls'), refetchInterval: 3000 });
 
 export const useEmceeAgenda = (e: Emcee) =>
   useQuery({ queryKey: key(e, 'agenda'), queryFn: () => get<AgendaItem[]>(e, '/agenda'), refetchInterval: 60_000 });
