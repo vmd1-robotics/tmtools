@@ -6,7 +6,7 @@ import { usePageChrome } from '../usePageChrome';
 import { usePublicSocket } from '../usePublicSocket';
 import { useAcknowledge, useMatches, useMessages, type Emcee } from './api';
 import { AgendaSidebar, MessagesPanel, ReplayPanel, TimerPanel, type Cue, type TimerPayload } from './panels';
-import { StatsPanel } from './stats/StatsPanel';
+import { MatchSelector, StatsPanel, useSelectedMatch } from './stats/StatsPanel';
 import { ControlsPanel } from './ControlsPanel';
 import { Hideable } from './Hideable';
 import { followed } from './stats/model';
@@ -61,6 +61,7 @@ function Emcee({ emcee, name }: { emcee: Emcee; name: string }) {
   const { data: matches } = useMatches(emcee);
   const { data: messages = [] } = useMessages(emcee);
   const acknowledge = useAcknowledge(emcee);
+  const [selected, pick] = useSelectedMatch(matches);
 
   const onMessage = useCallback((raw: unknown) => {
     const msg = raw as { type?: string; payload?: Record<string, unknown> } | null;
@@ -140,11 +141,12 @@ function Emcee({ emcee, name }: { emcee: Emcee; name: string }) {
           </Hideable>
         </div>
         <div className="column right">
+          <MatchSelector matches={matches} selected={selected} onPick={pick} />
           <Hideable id="controls" title="Match controls">
             {(hideButton) => <ControlsPanel hideButton={hideButton} emcee={emcee} />}
           </Hideable>
           <Hideable id="stats" title="Team stats">
-            {(hideButton) => <StatsPanel hideButton={hideButton} emcee={emcee} matches={matches} messages={messages} onAcknowledge={(id) => acknowledge.mutate(id)} />}
+            {(hideButton) => <StatsPanel hideButton={hideButton} emcee={emcee} selected={selected} messages={messages} onAcknowledge={(id) => acknowledge.mutate(id)} />}
           </Hideable>
         </div>
       </main>

@@ -1,5 +1,6 @@
 /** Match controls for the timer's field set. Needs a signed-in user with `tm:control`. */
 import { useEffect, useState, type ReactNode } from 'react';
+import { Check, OctagonX, Play, RotateCcw, SkipBack, SkipForward, Square, Trophy, type LucideIcon } from 'lucide-react';
 import { useCallIntegrationService } from '../../api/integrations';
 import { AUDIENCE_DISPLAY_MODES } from '../../lib/audienceDisplays';
 import { useControls, type Emcee } from './api';
@@ -33,16 +34,23 @@ export function ControlsPanel({ emcee, hideButton }: { emcee: Emcee; hideButton:
       },
     );
   };
-  const button = (service: string, label: string, extra = '', confirm = false) => (
-    <button
-      type="button"
-      className={`btn ${extra}${armed === service ? ' armed' : ''}`}
-      disabled={off}
-      onClick={() => (confirm && armed !== service ? setArmed(service) : fire(service, label))}
-    >
-      {armed === service ? `Tap again: ${label.toLowerCase()}` : label}
-    </button>
-  );
+  // Symbols only: the name is the accessible label and the tooltip.
+  const button = (service: string, label: string, Icon: LucideIcon, extra = '', confirm = false, body?: Record<string, unknown>) => {
+    const waiting = armed === label;
+    const name = waiting ? `Tap again: ${label.toLowerCase()}` : label;
+    return (
+      <button
+        type="button"
+        className={`btn control ${extra}${waiting ? ' armed' : ''}`}
+        aria-label={name}
+        title={name}
+        disabled={off}
+        onClick={() => (confirm && !waiting ? setArmed(label) : fire(service, label, body))}
+      >
+        {waiting ? <Check size={22} /> : <Icon size={22} />}
+      </button>
+    );
+  };
 
   return (
     <section className="panel controls-panel" aria-label="Match controls">
@@ -59,13 +67,15 @@ export function ControlsPanel({ emcee, hideButton }: { emcee: Emcee; hideButton:
       ) : null}
       {data && !entityId ? <p className="hint">No Tournament Manager serves this field set.</p> : null}
       {notice ? <p className={notice.error ? 'error' : 'hint'} role="alert">{notice.text}</p> : null}
+      {armed ? <p className="hint">Tap again to {armed.toLowerCase()}.</p> : null}
       <div className="control-grid">
-        {button('start_match', 'Start match', 'primary')}
-        {button('end_early', 'End early')}
-        {button('abort', 'Abort', 'danger', true)}
-        {button('reset', 'Reset', '', true)}
-        {button('queue_prev_match', 'Queue previous')}
-        {button('queue_next_match', 'Queue next')}
+        {button('queue_prev_match', 'Queue previous', SkipBack)}
+        {button('start_match', 'Start match', Play, 'primary')}
+        {button('end_early', 'End early', Square)}
+        {button('abort', 'Abort', OctagonX, 'danger', true)}
+        {button('reset', 'Reset', RotateCcw, '', true)}
+        {button('queue_next_match', 'Queue next', SkipForward)}
+        {button('set_audience_display', 'Show match results', Trophy, 'results', false, { display: 'RESULTS' })}
       </div>
       <div className="audience">
         <span className="dim">Audience display: {current || 'unknown'}</span>
@@ -74,7 +84,7 @@ export function ControlsPanel({ emcee, hideButton }: { emcee: Emcee; hideButton:
           {current && !(AUDIENCE_DISPLAY_MODES as readonly string[]).includes(current) ? <option value={current}>{current}</option> : null}
           {AUDIENCE_DISPLAY_MODES.map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
-        <button type="button" className="btn small" disabled={off || !display || display === current} onClick={() => { fire('set_audience_display', 'Audience display', { display }); setDisplay(''); }}>Set</button>
+        <button type="button" className="btn small" disabled={off || !display || display === current} aria-label="Set audience display" title="Set audience display" onClick={() => { fire('set_audience_display', 'Audience display', { display }); setDisplay(''); }}><Check size={16} /></button>
       </div>
     </section>
   );

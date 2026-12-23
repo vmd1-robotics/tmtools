@@ -264,13 +264,36 @@ function MatchPicker({ schedule, selected, onPick }: { schedule: EmceeMatch[]; s
   );
 }
 
-export function StatsPanel({ emcee, matches, messages, onAcknowledge, hideButton }: {
-  emcee: Emcee; matches: EmceeMatches | undefined; messages: EmceeMessage[]; onAcknowledge: (id: string) => void; hideButton: ReactNode;
+/** The match picker and score, top right of the page. What is picked here drives the stats. */
+export function MatchSelector({ matches, selected, onPick }: {
+  matches: EmceeMatches | undefined; selected: EmceeMatch | null; onPick: (key: string | null) => void;
 }) {
-  const [picked, setPicked] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<Dialog>(null);
-  const [search, setSearch] = useState<string | null>(null);
   const schedule = matches?.schedule ?? [];
+  const index = selected ? schedule.findIndex((m) => m.key === selected.key) : -1;
+  const status = selected && matches ? matchStatus(selected, matches) : null;
+  const step = (by: number) => schedule[index + by] && onPick(schedule[index + by].key);
+  const [red, blue] = selected?.score ?? ['–', '–'];
+
+  return (
+    <div className="es es-selector" role="group" aria-label="Match">
+      <div className="es-bar">
+        {status ? <span className={`es-status ${status.replace(' ', '-').toLowerCase()}`}>{status}</span> : null}
+        <span className="es-score" aria-label={selected?.score ? `Score: red ${red}, blue ${blue}` : 'No score yet'}>
+          <b className="red">{red}</b>
+          <b className="blue">{blue}</b>
+        </span>
+        <button type="button" className="es-btn square" aria-label="Previous match" disabled={index <= 0} onClick={() => step(-1)}><ChevronLeft size={16} /></button>
+        <MatchPicker schedule={schedule} selected={selected} onPick={onPick} />
+        <button type="button" className="es-btn square" aria-label="Next match" disabled={index < 0 || index >= schedule.length - 1} onClick={() => step(1)}><ChevronRight size={16} /></button>
+        <button type="button" className="es-btn square" aria-label="Jump to the current match" title="Follow the current match" onClick={() => onPick(null)}><Clock size={16} /></button>
+      </div>
+    </div>
+  );
+}
+
+/** The match the page is showing: the latest one, unless another was picked a moment ago. */
+export function useSelectedMatch(matches: EmceeMatches | undefined) {
+  const [picked, setPicked] = useState<string | null>(null);
   // Looking at another match is temporary: the page goes back to the latest one when the field
   // set moves on, or after a short while.
   const followedKey = followed(matches)?.key;
@@ -280,17 +303,22 @@ export function StatsPanel({ emcee, matches, messages, onAcknowledge, hideButton
     const t = setTimeout(() => setPicked(null), BROWSE_MS);
     return () => clearTimeout(t);
   }, [picked]);
-  const selected = schedule.find((m) => m.key === picked) ?? followed(matches);
-  const index = selected ? schedule.findIndex((m) => m.key === selected.key) : -1;
+  const selected = matches?.schedule.find((m) => m.key === picked) ?? followed(matches);
+  return [selected, setPicked] as const;
+}
+
+export function StatsPanel({ emcee, selected, messages, onAcknowledge, hideButton }: {
+  emcee: Emcee; selected: EmceeMatch | null; messages: EmceeMessage[]; onAcknowledge: (id: string) => void; hideButton: ReactNode;
+}) {
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [search, setSearch] = useState<string | null>(null);
   const teams = selected ? [...selected.red, ...selected.blue] : [];
   const queries = useTeamStats(emcee, teams);
   const update = useUpdateStats(emcee);
   const refresh = useRefreshAll(emcee);
   const { data: teamList = [] } = useTeamList(emcee, search !== null);
   const unread = messages.filter((m) => !m.acknowledged_at);
-  const status = selected && matches ? matchStatus(selected, matches) : null;
   const close = () => setDialog(null);
-  const step = (by: number) => schedule[index + by] && setPicked(schedule[index + by].key);
   const find = () => {
     const number = (search ?? '').trim().split(/\s/)[0].toUpperCase();
     if (/^[0-9A-Z]{1,10}$/.test(number)) {
@@ -302,12 +330,6 @@ export function StatsPanel({ emcee, matches, messages, onAcknowledge, hideButton
   return (
     <section className="es" aria-label="Team stats">
       <div className="es-bar">
-        <button type="button" className="es-btn square" aria-label="Previous match" disabled={index <= 0} onClick={() => step(-1)}><ChevronLeft size={16} /></button>
-        <span className="es-muted es-matchlabel">Match:</span>
-        <MatchPicker schedule={schedule} selected={selected} onPick={setPicked} />
-        <button type="button" className="es-btn square" aria-label="Next match" disabled={index < 0 || index >= schedule.length - 1} onClick={() => step(1)}><ChevronRight size={16} /></button>
-        <button type="button" className="es-btn square" aria-label="Jump to the current match" title="Follow the current match" onClick={() => setPicked(null)}><Clock size={16} /></button>
-        {status ? <span className={`es-status ${status.replace(' ', '-').toLowerCase()}`}>{status}</span> : null}
         <span className="es-spacer" />
         <button type="button" className="es-btn es-announce" aria-label="Announcements" onClick={() => setDialog({ kind: 'messages' })}>
           <Megaphone size={16} /> <span>Announcements</span>

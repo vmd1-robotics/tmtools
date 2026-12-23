@@ -19,9 +19,10 @@ describe('emcee stats model', () => {
     expect(best([4, null])).toEqual(new Set());
   });
 
-  it('follows the match on the field, then the next one', () => {
+  it('follows the latest match on the field, else the next one', () => {
     const matches = { current: match('q1', true), next: match('q2'), schedule: [] };
-    expect(followed(matches)?.key).toBe('q2');
+    expect(followed(matches)?.key).toBe('q1');
+    expect(followed({ ...matches, current: null })?.key).toBe('q2');
     expect(matchStatus(matches.next, matches)).toBe('Up next');
     expect(matchStatus(matches.current, matches)).toBe('Played');
   });

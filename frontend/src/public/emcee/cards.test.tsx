@@ -43,6 +43,8 @@ describe('ControlsPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tap again: abort' }));
     expect(services()).toEqual(['start_match', 'abort']);
     expect(mutate.mock.calls[0][0].entityId).toBe('vex_tm.a');
+    fireEvent.click(screen.getByRole('button', { name: 'Show match results' }));
+    expect(mutate.mock.calls[2][0]).toMatchObject({ service: 'set_audience_display', data: { display: 'RESULTS' } });
   });
 
   it('is read-only without a sign-in', () => {

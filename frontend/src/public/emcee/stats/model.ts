@@ -87,7 +87,7 @@ export function best(values: (number | null | undefined)[], lowerWins = false): 
 export function followed(matches: EmceeMatches | undefined): EmceeMatch | null {
   if (!matches) return null;
   const { current, next, schedule } = matches;
-  return (current && !current.played ? current : null) ?? next ?? current ?? schedule[schedule.length - 1] ?? null;
+  return current ?? next ?? schedule[schedule.length - 1] ?? null;
 }
 
 export function matchStatus(match: EmceeMatch, matches: EmceeMatches): 'On field' | 'Up next' | 'Played' | 'Scheduled' {

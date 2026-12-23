@@ -92,7 +92,9 @@
 .emcee-page .hide-card:hover { background: #2a2a2e; color: var(--text); }
 .emcee-page .panel-head h2 { margin-right: auto; }
 .emcee-page .controls-panel { flex: 0 0 auto; }
-.emcee-page .control-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.emcee-page .control-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: 8px; }
+.emcee-page .btn.control { min-height: 52px; padding: 0; }
+.emcee-page .btn.results { border-color: var(--warning); color: var(--warning); }
 .emcee-page .btn.danger { border-color: var(--danger); color: #fca5a5; }
 .emcee-page .btn.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
 .emcee-page .audience { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
