@@ -103,8 +103,10 @@
 
 /* Portrait tablets and narrow windows: one column, the page scrolls. */
 @media (max-width: 899px), (orientation: portrait) {
-  .emcee-page main { display: block; overflow-y: auto; }
-  .emcee-page .column { margin-bottom: 10px; }
-  .emcee-page .panel { flex: none; }
+  .emcee-page main { display: flex; flex-direction: column; overflow-y: auto; }
+  /* The columns dissolve so the match selector can sit above everything. */
+  .emcee-page .column { display: contents; }
+  .emcee-page .es.es-selector { order: -1; }
+  .emcee-page .panel, .emcee-page .es { flex: none; }
   .emcee-page .messages-panel, .emcee-page .replay-panel { max-height: 70vh; }
 }
