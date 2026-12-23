@@ -186,6 +186,23 @@ HTML routes made are public JSON endpoints, in addition to the WebSocket-upgrade
 | GET | `/api/v1/public/prompter/{entity_id}?token=...` | 404 for an unknown timer, 403 for a missing/stale per-instance HMAC token; 200 `{entity_id, display_name}` otherwise. The page shows the error instead of a dead teleprompter. |
 | GET | `/api/v1/public/prompter-index?token=...` | Active timers with their tokenised `/prompter/...` links. Gated by the shared `prompter_index_token` setting; 403 when missing/wrong. |
 
+## Emcee page
+
+`/prompter/{entity_id}?token=...` is the emcee page. Everything under `/api/v1/public/emcee/{entity_id}` needs that
+token; the replay actions also need a signed-in principal with `prompter:control` or `capture:control`.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `.../matches` | Current and next match on the timer's field set, and the schedule. |
+| GET | `.../teams`, `.../teams/{number}` | Teams at the event; one team's event and season statistics (`?refresh=true` re-reads VEX Events). |
+| GET | `.../agenda` | Agenda items. |
+| GET / POST | `.../messages`, `.../messages/{id}/ack` | Messages to this emcee; acknowledge one. |
+| GET | `.../replay` | Recordings, moments, player state and what the caller may do. |
+| POST | `.../replay/play`, `.../replay/control`, `.../replay/mark` | Send a replay to program, control it, cut a moment. |
+
+Staff messages: `GET /api/v1/timers/{entity_id}/messages` (`prompter:view`), `POST` and
+`DELETE .../{message_id}` (`prompter:edit`).
+
 ## WebSocket Channels
 
 Not represented in `/openapi.json` (FastAPI does not include WebSocket

@@ -56,6 +56,10 @@ function cuesPayload(entity: string): { active: PrompterCue | null; next: Prompt
   return { active: at >= 0 ? rows[at] : null, next: at >= 0 ? rows[at + 1] ?? null : rows[0] ?? null };
 }
 
+export function cuesChanged(entity: string): void {
+  publish('prompter', entity, { type: 'cues', payload: cuesPayload(entity), timestamp: Date.now() / 1000 });
+}
+
 /** The overlays that follow a field: those tagged `fieldN`, else field 1. */
 function overlaysOfField(field: number): string[] {
   return db.overlays.filter((o) => (o.tags.find((t) => /^field\d+$/.test(t)) ?? 'field1') === `field${field}`).map((o) => o.entity_id);

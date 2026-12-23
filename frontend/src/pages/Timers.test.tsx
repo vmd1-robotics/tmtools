@@ -23,6 +23,7 @@ vi.mock('../api/timers', () => ({
   useUpdateCue: () => ({ mutate: vi.fn(), isPending: false }),
   useDeleteCue: () => ({ mutate: vi.fn(), isPending: false }),
 }));
+vi.mock('../components/timers/EmceeMessagesPanel', () => ({ EmceeMessagesPanel: () => null }));
 vi.mock('../hooks/useWebSocket', () => ({ useWebSocket: vi.fn() }));
 vi.mock('../hooks/usePermission', () => ({ usePermission: (p: string) => !perms.denied.has(p) }));
 

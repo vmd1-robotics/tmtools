@@ -142,17 +142,17 @@ export const PERMISSION_CATALOG: PermissionCatalog = {
     {
       "name": "prompter:view",
       "group": "Prompter",
-      "description": "View the prompter"
+      "description": "View the emcee page and messages"
     },
     {
       "name": "prompter:control",
       "group": "Prompter",
-      "description": "Start and control the prompter"
+      "description": "Start the countdown and run replays from the emcee page"
     },
     {
       "name": "prompter:edit",
       "group": "Prompter",
-      "description": "Edit prompter scripts"
+      "description": "Edit emcee scripts and send messages to emcees"
     },
     {
       "name": "video:upload",

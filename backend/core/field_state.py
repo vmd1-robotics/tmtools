@@ -28,6 +28,9 @@ logger = logging.getLogger(__name__)
 STATE_KEY = REDIS_PREFIX + "field:state"
 EVENTS_PREFIX = REDIS_PREFIX + "field:events:"
 AUDIENCE_KEY = REDIS_PREFIX + "field:audience"  # hash: entity_id -> JSON {display, timestamp}; one per TM, not per field
+# Per TM instance (= field set), so field sets whose fieldIDs collide stay apart:
+ASSIGNED_PREFIX = REDIS_PREFIX + "field:assigned:"  # hash: fieldID -> latest fieldMatchAssigned
+ASSIGNED_KEYS_PREFIX = REDIS_PREFIX + "field:assigned_keys:"  # set of match keys put on that TM's fields
 MAX_EVENTS = 5
 TTL_SECONDS = 24 * 60 * 60
 
@@ -53,6 +56,8 @@ async def record(redis: Any, event: dict[str, Any]) -> None:
             audience.hset(AUDIENCE_KEY, str(entity_id), json.dumps({"display": str(payload["display"]), "timestamp": timestamp}))
             audience.expire(AUDIENCE_KEY, TTL_SECONDS)
             await audience.execute()
+        if etype == "fieldMatchAssigned" and entity_id and field_id is not None:
+            await _record_assignment(redis, str(entity_id), field_id, payload, timestamp)
         state_key = None
         if etype == "fieldMatchAssigned" and field_id is not None:
             state_key = field_id
@@ -79,6 +84,46 @@ async def record(redis: Any, event: dict[str, Any]) -> None:
         await pipe.execute()
     except Exception:  # noqa: BLE001 - recording must never break the event listener
         logger.exception("field_state: failed to record event")
+
+
+def assigned_match_key(payload: dict[str, Any]) -> str | None:
+    """`division:session:round:instance:match` (the recording key) of an assignment, if it carries the tuple."""
+    tup = payload.get("match")
+    if not isinstance(tup, dict) or tup.get("round") is None or tup.get("match") is None:
+        return None
+    return ":".join(
+        str(v)
+        for v in (tup.get("division", 1), tup.get("session", 0), tup["round"], tup.get("instance", 1), tup["match"])
+    )
+
+
+async def _record_assignment(redis: Any, entity_id: str, field_id: str, payload: dict[str, Any], timestamp: Any) -> None:
+    pipe = redis.pipeline()
+    key = ASSIGNED_PREFIX + entity_id
+    pipe.hset(key, field_id, json.dumps({"timestamp": timestamp, "payload": payload}))
+    pipe.expire(key, TTL_SECONDS)
+    match_key = assigned_match_key(payload)
+    if match_key:
+        keys_key = ASSIGNED_KEYS_PREFIX + entity_id
+        pipe.sadd(keys_key, match_key)
+        pipe.expire(keys_key, TTL_SECONDS)
+    await pipe.execute()
+
+
+async def assignments(redis: Any, entity_id: str) -> dict[str, dict[str, Any]]:
+    """`{fieldID: {"timestamp", "payload"}}`: the latest match on each field of one TM instance."""
+    out: dict[str, dict[str, Any]] = {}
+    for key, raw in (await redis.hgetall(ASSIGNED_PREFIX + entity_id) or {}).items():
+        try:
+            out[key if isinstance(key, str) else key.decode()] = json.loads(raw)
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
+async def assigned_keys(redis: Any, entity_id: str) -> set[str]:
+    raw = await redis.smembers(ASSIGNED_KEYS_PREFIX + entity_id) or set()
+    return {k if isinstance(k, str) else k.decode() for k in raw}
 
 
 async def snapshot(redis: Any) -> dict[str, Any]:

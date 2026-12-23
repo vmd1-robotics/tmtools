@@ -33,7 +33,7 @@ from backend.core.dependencies import CurrentPrincipal
 from backend.core.dependencies import require_permission as _real_require_permission
 from backend.core.redis import get_redis
 from backend.core.security import generate_prompter_token
-from backend.models.timer import PrompterCue, TimerInstance
+from backend.models.timer import EmceeMessage, PrompterCue, TimerInstance
 from backend.modules.timer.manager import TimerManager
 from backend.schemas.events import EventBusMessage
 from backend.schemas.timer import (
@@ -110,6 +110,15 @@ def _get_timer_manager(request: Request) -> TimerManager | None:
     point in `backend/main.py`). Returns `None` on a passive node / before
     startup instead of raising, so read-only routes still work everywhere."""
     return getattr(request.app.state, "timer_manager", None)
+
+
+async def _publish_cues_changed(redis_client: Any, entity_id: str) -> None:
+    """Open emcee pages re-read the cues (`routers/ws.py`); best-effort."""
+    msg = EventBusMessage(entity_id=entity_id, entity_tags=[], type="emcee_cues", timestamp=time.time(), payload={})
+    try:
+        await redis_client.publish(REDIS_PREFIX + "events", msg.model_dump_json())
+    except Exception:
+        logger.warning("Could not announce cue change for %s", entity_id, exc_info=True)
 
 
 # ── Timer instance CRUD (plan §11 "Timers") ──────────────────────────────
@@ -228,6 +237,7 @@ async def delete_timer(
     # would orphan them; a later instance created with the same entity_id
     # (nothing prevents reusing one) would then inherit stale cues.
     await session.execute(delete(PrompterCue).where(PrompterCue.timer_entity_id == entity_id))
+    await session.execute(delete(EmceeMessage).where(EmceeMessage.timer_entity_id == entity_id))
     await session.delete(row)
     await session.commit()
 
@@ -351,6 +361,7 @@ async def create_cue(
     entity_id: str,
     body: PrompterCueCreate,
     session: AsyncSession = Depends(get_db),
+    redis_client: Any = Depends(get_redis),
     principal: CurrentPrincipal = _require_permission("prompter:edit"),
 ) -> PrompterCueRead:
     await get_timer_or_404(session, entity_id)
@@ -366,6 +377,7 @@ async def create_cue(
     await log_action(
         session, principal.subject, "create", "prompter_cue", str(row.id), changes=body.model_dump(mode="json")
     )
+    await _publish_cues_changed(redis_client, entity_id)
     return row
 
 
@@ -378,6 +390,7 @@ async def update_cue(
     cue_id: UUID,
     body: PrompterCueUpdate,
     session: AsyncSession = Depends(get_db),
+    redis_client: Any = Depends(get_redis),
     principal: CurrentPrincipal = _require_permission("prompter:edit"),
 ) -> PrompterCueRead:
     result = await session.execute(
@@ -403,6 +416,7 @@ async def update_cue(
     await session.commit()
     await session.refresh(row)
     await log_action(session, principal.subject, "update", "prompter_cue", str(cue_id), changes=changed_fields)
+    await _publish_cues_changed(redis_client, entity_id)
     return row
 
 
@@ -415,6 +429,7 @@ async def delete_cue(
     entity_id: str,
     cue_id: UUID,
     session: AsyncSession = Depends(get_db),
+    redis_client: Any = Depends(get_redis),
     principal: CurrentPrincipal = _require_permission("prompter:edit"),
 ) -> None:
     result = await session.execute(
@@ -429,3 +444,4 @@ async def delete_cue(
     await session.delete(row)
     await session.commit()
     await log_action(session, principal.subject, "delete", "prompter_cue", str(cue_id), changes=deleted)
+    await _publish_cues_changed(redis_client, entity_id)

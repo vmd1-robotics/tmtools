@@ -5,9 +5,11 @@ import type { AuditLogEntry, TeamChecklistItem, TimerInstance } from '../types/a
 import { PERMISSION_CATALOG, INTEGRATION_SCHEMAS } from './catalog';
 import { MATCH_DURATION_S, PROGRAMME, SITE_CONFIG, TEAMS, skills } from './data';
 import {
-  callService, captureStatus, execAutomation, fieldSnapshot, markMoment, replayControl, replayPlay, roomNotice, runActions,
+  callService, captureStatus, cuesChanged, execAutomation, fieldSnapshot, markMoment, replayControl, replayPlay, roomNotice, runActions,
   resetField, showTeam, startField, stopCurrentRecording, stopField,
 } from './sim';
+import { publish } from './bus';
+import { emceeMatch, emceeTeam } from './emcee';
 import { CLIP_URL, db, nowIso, uid } from './state';
 import * as yaml from 'js-yaml';
 
@@ -251,10 +253,18 @@ get('/api/v1/timers/:id/cues', ({ params }) => db.cues.filter((c) => c.timer_ent
 post('/api/v1/timers/:id/cues', ({ params, body }) => {
   const c = { id: uid(), timer_entity_id: params.id, type: 'script', sort_order: db.cues.length, is_active: false, created_by: 'Demo admin', created_at: nowIso(), ...body };
   db.cues.push(c);
+  cuesChanged(params.id);
   return c;
 });
-put('/api/v1/timers/:id/cues/:cue', ({ params, body }) => Object.assign(find(db.cues, (c) => c.id === params.cue, 'Cue'), body));
-del('/api/v1/timers/:id/cues/:cue', ({ params }) => remove(db.cues, (c) => c.id === params.cue));
+put('/api/v1/timers/:id/cues/:cue', ({ params, body }) => {
+  const c = Object.assign(find(db.cues, (x) => x.id === params.cue, 'Cue'), body);
+  cuesChanged(params.id);
+  return c;
+});
+del('/api/v1/timers/:id/cues/:cue', ({ params }) => {
+  remove(db.cues, (c) => c.id === params.cue);
+  cuesChanged(params.id);
+});
 put('/api/v1/timers/:id', ({ params, body }) => touch(Object.assign(find(db.timers, (t) => t.entity_id === params.id, 'Timer'), body)));
 del('/api/v1/timers/:id', ({ params }) => remove(db.timers, (t) => t.entity_id === params.id));
 
@@ -474,6 +484,82 @@ get('/api/v1/public/overlay/teams', ({ query }) => {
     teams[n] = { team_name: t?.name ?? teamName(n), organisation: t?.organisation ?? null, location: t?.location ?? null, country: 'GB', qual_rank: ranks.get(n) ?? null, bot_url: null, team_url: null, robot_name: t?.robot ?? null };
   }
   return { show_robot_name: false, teams };
+});
+
+// ── emcee page ────────────────────────────────────────────────────────────
+
+const emceeTimer = ({ params, query }: Req): TimerInstance => {
+  const t = find(db.timers, (x) => x.entity_id === params.id, 'Timer');
+  if (query.get('token') !== t.prompter_token) throw new ApiError(403, 'Invalid token', { detail: 'Invalid token' });
+  return t;
+};
+const newestMessages = (entity: string) =>
+  db.emceeMessages.filter((m) => m.timer_entity_id === entity).sort((a, b) => b.created_at.localeCompare(a.created_at));
+const messageChanged = (entity: string) => publish('prompter', entity, { type: 'emcee_message', payload: {} });
+
+get('/api/v1/timers/:id/messages', ({ params }) => newestMessages(params.id));
+post('/api/v1/timers/:id/messages', ({ params, body }) => {
+  const m = { id: uid(), timer_entity_id: params.id, text: body.text, urgent: !!body.urgent, created_by: 'Demo admin', created_at: nowIso(), acknowledged_at: null };
+  db.emceeMessages.push(m);
+  audit('send', 'emcee_message', params.id);
+  messageChanged(params.id);
+  return m;
+});
+del('/api/v1/timers/:id/messages/:message', ({ params }) => {
+  remove(db.emceeMessages, (m) => m.id === params.message);
+  messageChanged(params.id);
+});
+
+const EMCEE = '/api/v1/public/emcee/:id';
+get(`${EMCEE}/messages`, (r) => newestMessages(emceeTimer(r).entity_id));
+post(`${EMCEE}/messages/:message/ack`, (r) => {
+  const t = emceeTimer(r);
+  const m = find(db.emceeMessages, (x) => x.id === r.params.message && x.timer_entity_id === t.entity_id, 'Message');
+  m.acknowledged_at ??= nowIso();
+  return m;
+});
+get(`${EMCEE}/matches`, (r) => {
+  const t = emceeTimer(r);
+  const schedule = db.matches.map(emceeMatch);
+  const on = fieldSnapshot().matches[String(t.field_id)];
+  const at = on ? db.matches.findIndex((m) => m.n === on.payload.matchNum) : -1;
+  return { current: schedule[at] ?? null, next: schedule.slice(at + 1).find((m) => !m.played) ?? null, schedule };
+});
+get(`${EMCEE}/teams`, (r) => {
+  emceeTimer(r);
+  return TEAMS.map((t) => ({ team_number: t.number, team_name: t.name }));
+});
+get(`${EMCEE}/teams/:n`, (r) => {
+  emceeTimer(r);
+  return emceeTeam(r.params.n.toUpperCase()) ?? notFound('Team');
+});
+get(`${EMCEE}/agenda`, (r) => {
+  emceeTimer(r);
+  return [...db.agenda].sort((a, b) => a.scope.localeCompare(b.scope) || a.position - b.position);
+});
+// Demo visitors are signed in as the demo admin, so every replay control is available.
+get(`${EMCEE}/replay`, (r) => {
+  emceeTimer(r);
+  return {
+    agent_connected: true,
+    recordings: db.recordings.slice(0, 15),
+    player: db.replay,
+    scoped: false,
+    signed_in: true,
+    can_control: true,
+    can_switch_video: true,
+  };
+});
+post(`${EMCEE}/replay/play`, (r) => { emceeTimer(r); replayPlay(r.body.replay_id, r.body); return { ok: true }; });
+post(`${EMCEE}/replay/control`, (r) => { emceeTimer(r); replayControl(r.body.replay_id, r.body); return { ok: true }; });
+post(`${EMCEE}/replay/mark`, (r) => {
+  emceeTimer(r);
+  try {
+    markMoment(Number(r.body.length_s) || 10);
+  } catch (e) {
+    throw new ApiError(409, 'Not recording', { detail: e instanceof Error ? e.message : 'Not recording' });
+  }
+  return { ok: true };
 });
 
 // ── dispatch ──────────────────────────────────────────────────────────────

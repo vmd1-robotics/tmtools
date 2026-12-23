@@ -11,6 +11,7 @@ import { Badge } from '../components/ui/Badge';
 import { CopyButton } from '../components/ui/CopyButton';
 import { EmptyState } from '../components/ui/EmptyState';
 import { CuesPanel } from '../components/timers/CuesPanel';
+import { EmceeMessagesPanel } from '../components/timers/EmceeMessagesPanel';
 import { TimerEditorModal } from '../components/timers/TimerEditorModal';
 import type { TimerInstance } from '../types/api';
 
@@ -26,6 +27,7 @@ export function TimersPage() {
   const canView = usePermission('timers:read');
   const canEdit = usePermission('timers:edit');
   const canControl = usePermission('prompter:control');
+  const canMessages = usePermission('prompter:view');
   const pushToast = useUiStore((s) => s.pushToast);
   const live = useWsStore((s) => s.timerStates);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -50,6 +52,7 @@ export function TimersPage() {
         <div className="flex flex-col gap-4" data-testid="timers-section">
           {isLoading && <p className="text-sm text-vmd-textSubtle">Loading…</p>}
           {!isLoading && timers.length === 0 && <EmptyState icon={Timer} title="No timers yet">Create one to drive the match clock and teleprompter.</EmptyState>}
+          {canMessages && timers.length > 0 && <EmceeMessagesPanel timers={timers} />}
           {timers.map((timer) => {
             const state = live[timer.entity_id];
             const prompterUrl = `${window.location.origin}/prompter/${timer.entity_id}?token=${timer.prompter_token}`;

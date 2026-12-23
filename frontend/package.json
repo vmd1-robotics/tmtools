@@ -14,6 +14,8 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "@tanstack/react-query": "^5.102.8",
     "js-yaml": "^5.4.1",
     "lucide-react": "^1.45.0",

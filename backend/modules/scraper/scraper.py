@@ -368,6 +368,70 @@ class Scraper:
         await self._publish_team_profile_updated(team_number)
         return profile
 
+    async def vex_events_team(self, team_number: str) -> dict[str, Any] | None:
+        """Current-season VEX Events data for any team, without creating a
+        profile. `None` when no API token is configured; `{}` when the team is
+        unknown there."""
+        if not await self._get_robot_events_token():
+            return None
+        return await self._fetch_from_robot_events(team_number)
+
+    async def vex_events_matches(self, team_number: str) -> list[dict[str, Any]] | None:
+        """This season's played matches of a team from VEX Events (practice
+        excluded), as `{"elim", "score", "against"}`, oldest first. `None`
+        without a token or when the team or season can't be resolved; raises
+        when VEX Events fails."""
+        token = await self._get_robot_events_token()
+        if not token:
+            return None
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = await self._re_get("/teams", params={"number[]": team_number}, headers=headers)
+        resp.raise_for_status()
+        team = self._pick_team(resp.json().get("data", []), await self._get_competition_program(), team_number)
+        program_id = ((team or {}).get("program") or {}).get("id")
+        season_id = await self._get_current_season_id(program_id, headers) if program_id is not None else None
+        if team is None or season_id is None:
+            return None
+        rows: list[dict[str, Any]] = []
+        page = 1
+        while True:
+            resp = await self._re_get(
+                f"/teams/{team['id']}/matches",
+                params={"season[]": season_id, "per_page": 250, "page": page},
+                headers=headers,
+            )
+            resp.raise_for_status()
+            body = resp.json()
+            rows.extend(body.get("data", []))
+            if page >= ((body.get("meta") or {}).get("last_page") or 1):
+                break
+            page += 1
+        rows.sort(key=lambda m: str(m.get("started") or m.get("scheduled") or ""))
+        out = []
+        for match in rows:
+            round_ = match.get("round")
+            if round_ == 1:  # practice
+                continue
+            mine = theirs = None
+            for alliance in match.get("alliances") or []:
+                numbers = [str((t.get("team") or {}).get("name")) for t in alliance.get("teams") or []]
+                if team_number in numbers:
+                    mine = alliance.get("score")
+                else:
+                    theirs = alliance.get("score")
+            # Many played matches are not flagged `scored`; a 0-0 is taken as unplayed.
+            if mine is None or theirs is None or not (match.get("scored") or mine or theirs):
+                continue
+            out.append({"elim": round_ != 2, "score": mine, "against": theirs})
+        return out
+
+    async def tm_list(self, tm_entity_id: str, path: str, envelope_key: str) -> list[dict[str, Any]]:
+        """A signed TM REST list (`rankings`, `skillsRankings`); `[]` when TM can't be asked."""
+        base_url, token, api_key = await self._get_tm_base_url_and_token(tm_entity_id)
+        if not base_url:
+            return []
+        return await self._tm_get(base_url, token, api_key, path, envelope_key=envelope_key) or []
+
     # ── TM REST fetching ─────────────────────────────────────────────────
 
     async def _get_tm_base_url_and_token(
@@ -797,6 +861,13 @@ class Scraper:
             # back, rather than silently deleting the column/feature.
             "bio": re_team.get("description") or re_team.get("bio"),
             "robot_name": re_team.get("robot_name"),
+            # Only used for teams that are not in this event (emcee lookup); event teams keep TM's.
+            "team_name": re_team.get("team_name"),
+            "organisation": re_team.get("organization"),
+            "location": ", ".join(
+                str(v) for v in ((re_team.get("location") or {}).get(k) for k in ("city", "region", "country")) if v
+            )
+            or None,
         }
 
         if team_id is not None:
@@ -884,6 +955,12 @@ class Scraper:
                     # team's skills entries instead of a region split.
                     ranks = [s.get("rank") for s in skills_data if s.get("rank") is not None]
                     result["skills_rank"] = min(ranks) if ranks else None
+                    best: dict[str, Any] = {}
+                    for entry in skills_data:
+                        kind, score = entry.get("type"), entry.get("score")
+                        if kind in ("driver", "programming") and isinstance(score, (int, float)):
+                            best[kind] = max(score, best.get(kind, score))
+                    result["season_skills"] = best
                 except Exception:
                     logger.exception("Failed to fetch RE skills for team %s", team_id)
                     result["re_incomplete"] = True
@@ -916,6 +993,7 @@ class Scraper:
             "previous_rankings": re_data.get("previous_rankings", []),
             "awards": re_data.get("awards", []),
             "skills_rank": re_data.get("skills_rank"),
+            "season_skills": re_data.get("season_skills") or {},
             # `team_profiles` has no dedicated organisation/location columns
             # (plan §8's DDL only defines bio/robot_name/etc.) — kept in the
             # flexible cached_stats JSONB rather than silently discarded.
