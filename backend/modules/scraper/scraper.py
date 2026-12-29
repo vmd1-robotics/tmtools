@@ -471,7 +471,7 @@ class Scraper:
         path: str,
         envelope_key: str | None = None,
     ) -> Any:
-        """Signed TM REST GET (per docs/modules/VEX_API_DOCS.md "Request
+        """Signed TM REST GET (per wiki:docs/modules/VEX_API_DOCS.md "Request
         Signing"): every TM API request must carry `x-tm-date`/
         `x-tm-signature` headers, not just the bearer token. Reuses the same
         HMAC helpers `VexTmIntegration._get` uses rather than duplicating the

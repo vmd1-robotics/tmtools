@@ -214,25 +214,6 @@ The `frontend` image only serves the SPA. A reverse proxy must send `/api`,
 everything else to the frontend, so the browser sees a single origin.
 [`frontend/nginx.conf`](frontend/nginx.conf) documents the routes.
 
-## Image integrity
-
-Both images check their own files before they start. At build time the Dockerfile records a SHA-256 of
-every file the container runs (the app, Python and its packages, the served frontend). At start,
-`/opt/tmtools-integrity/integrity.sh verify` compares them and refuses to start, naming the files, if any was
-modified, deleted or added. The backend image does this in its default entrypoint. A Compose file that replaces
-the entrypoint must run the check itself, for example:
-
-```yaml
-    entrypoint: ["sh", "-c", "/opt/tmtools-integrity/integrity.sh verify && exec uvicorn backend.main:app --host 0.0.0.0 --port 8000 --workers 1"]
-```
-
-The check takes a couple of seconds. `TMTOOLS_INTEGRITY=warn` logs a failure and starts anyway. The code in the
-backend image is owned by root and not writable by the app user.
-
-This catches changed files in an otherwise unchanged image. It cannot protect against an attacker who replaces
-the whole image, so pin the image by digest (`image: ghcr.io/vmd1-robotics/tmtools:backend@sha256:...`) and
-verify its cosign signature before running it.
-
 ## Building from source
 
 ### Docker images
@@ -262,76 +243,6 @@ pip install -r backend/requirements.txt
 alembic upgrade head
 uvicorn backend.main:app --port 8000
 ```
-
-```bash
-cd frontend
-npm ci
-npm run dev              # http://localhost:5173, proxies /api, /auth and /ws to :8000
-```
-
-To have the backend serve a production build of the SPA, run `npm run build`
-in `frontend/` and copy `frontend/dist/` to `backend/static/frontend/`.
-
-### The demo
-
-```bash
-cd frontend
-npm run build:demo       # static site in frontend/dist, served from the root; set VITE_BASE=/tmtools/ for a project-page URL
-```
-
-This builds the same app with `VITE_DEMO=true`, which swaps the backend for a
-fake in-browser API and a match simulator. It needs `ffmpeg` to generate the
-sample replay clip. A push to `main` that touches `frontend/` redeploys it to
-GitHub Pages.
-
-## Configuration
-
-Everything is configured with environment variables; `.env.example` lists them
-all. The ones you need to know about:
-
-| Variable | Notes |
-|---|---|
-| `POSTGRES_DSN` | asyncpg DSN, e.g. `postgresql+asyncpg://user:pass@host:5432/db` |
-| `REDIS_URL` | e.g. `redis://host:6379/0` |
-| `SECRET_KEY` | **Required.** Signs session cookies and prompter tokens. |
-| `ENCRYPTION_KEY` | Fernet key. Needed to store integration credentials. Losing it makes stored credentials unreadable. |
-| `ADMIN_LOCAL_PASSWORD` | Password for the `admin_local` emergency login. `/admin_login` is disabled while unset. |
-| `OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Optional single sign-on with any OIDC provider. Group names come from `OIDC_GROUPS_CLAIM` (default `groups`) and map to roles: `tmtools-admin` has full access, `tmtools-staff` has read access and alerts. |
-| `S3_ENDPOINT_URL`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_REGION` | S3-compatible storage for recordings and replay clips. Also editable on the Settings page. |
-| `S3_PUBLIC_ENDPOINT_URL` | The S3 URL that browsers and the capture agent can reach. Set it whenever `S3_ENDPOINT_URL` is an internal name such as `http://minio:9000`. |
-| `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT` | Enable Web Push. Generate keys once with `python tools/generate_vapid_keys.py`. Without them, room displays still work but phone push is off. |
-| `LEADER_ELIGIBLE` | `false` stops a replica from contending for the leader lock. |
-| `LOG_LEVEL` | Default `INFO`. |
-
-## Capture agent
-
-The AV laptop that receives the ATEM program feed runs a small agent to record
-matches and cut replay clips. It talks only to the TMTools server. Copy
-[`tools/capture_agent/capture-setup.sh`](tools/capture_agent/capture-setup.sh)
-to the laptop and run `bash capture-setup.sh`. It installs the agent, asks for
-the server URL and an API key, and starts it. A macOS menu-bar app build is
-also available; see [`tools/capture_agent/README.md`](tools/capture_agent/README.md).
-
-## Tests
-
-```bash
-# Backend: needs Postgres, Redis and MinIO, plus ffmpeg for the media tests
-cd backend && pytest --cov=backend --cov-report=term-missing
-
-# Frontend
-cd frontend && npx tsc --noEmit && npm test
-cd frontend && npm run e2e     # Playwright, needs a running stack seeded with tools/e2e_seed.py
-```
-
-The backend tests expect Postgres on port 5433 and Redis on port 6380 (the
-defaults in `.env.example`). CI runs all of this on every pull request and
-requires 80% backend coverage. [`docs/TESTING.md`](docs/TESTING.md) has more.
-
-## Contributing
-
-Open a pull request rather than committing to `main`. Update
-the design documentation in the same change when you alter
-routes, permissions, models, settings, integrations or deployment.
 
 ## License
 

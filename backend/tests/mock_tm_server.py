@@ -106,7 +106,7 @@ def create_app(
             raise HTTPException(status_code=401, detail="invalid_client")
         return {"access_token": token, "token_type": "bearer", "expires_in": 3600}
 
-    # Shapes follow docs/modules/VEX_API_DOCS.md exactly (two divisions so
+    # Shapes follow wiki:docs/modules/VEX_API_DOCS.md exactly (two divisions so
     # multi-division handling is exercised).
     divisions_data = [{"name": "Science", "id": 1}, {"name": "Technology", "id": 2}]
     teams_data = [

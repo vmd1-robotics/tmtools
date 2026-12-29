@@ -445,7 +445,7 @@ async def test_robot_events_skips_rankings_awards_skills_when_season_unresolvabl
                 await session.commit()
 
 
-# ── Documented TM response shapes (docs/modules/VEX_API_DOCS.md) ─────────
+# ── Documented TM response shapes (wiki:docs/modules/VEX_API_DOCS.md) ─────────
 
 
 def test_team_numbers_in_handles_documented_and_legacy_shapes():
