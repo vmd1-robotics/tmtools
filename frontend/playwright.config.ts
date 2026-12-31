@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * End-to-end tests run against a real backend that serves the built SPA
- * (see docs/TESTING.md). `E2E_BASE_URL` points at it; locally you can also
+ * (see wiki:docs/TESTING.md). `E2E_BASE_URL` points at it; locally you can also
  * set `E2E_CHANNEL=chrome` to drive an installed Chrome instead of the
  * Playwright-managed Chromium.
  */

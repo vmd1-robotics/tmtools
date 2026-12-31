@@ -176,7 +176,7 @@ jobs:
 
   e2e:
     # Real browser against the real backend (serving the built SPA), Postgres,
-    # Redis and MinIO. See docs/TESTING.md.
+    # Redis and MinIO. See wiki:docs/TESTING.md.
     runs-on: ubuntu-latest
     needs: changes
     if: needs.changes.outputs.e2e == 'true'

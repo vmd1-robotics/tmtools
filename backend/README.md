@@ -48,14 +48,3 @@ works without them.
 ```bash
 uvicorn backend.main:app --host 0.0.0.0 --port 8000
 ```
-
-## Tests
-
-```bash
-pytest --cov=backend --cov-report=term-missing
-```
-
-Most tests need real Postgres/Redis (`docker compose up -d postgres
-redis`); the media pipeline tests additionally need MinIO
-(`docker compose up -d minio`) and a local `ffmpeg` binary. Tests that
-can't reach Postgres skip themselves rather than failing.
