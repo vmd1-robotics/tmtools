@@ -2,6 +2,7 @@
 
 [![Tests](https://github.com/vmd1-robotics/tmtools/actions/workflows/tests.yml/badge.svg)](https://github.com/vmd1-robotics/tmtools/actions/workflows/tests.yml)
 [![License: PolyForm Noncommercial + open forks](https://img.shields.io/badge/license-PolyForm%20NC%20%2B%20open%20forks-blue)](LICENSE)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=flat&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/vmd1)
 
 TMTools runs the production side of a VEX robotics competition. It connects to
 VEX Tournament Manager (TM) and turns match events into things that happen in
